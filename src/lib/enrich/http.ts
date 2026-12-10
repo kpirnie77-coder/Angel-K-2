@@ -11,7 +11,7 @@ const lastHit = new Map<string, number>();
  * robots.txt allows; a 401/403 on it disallows the whole site), waits between requests to one
  * host (at least 1 s, or the site's Crawl-delay), times out, and refuses huge bodies.
  */
-export async function politeFetch(url: string, opts: { fetcher?: Fetcher; minDelayMs?: number } = {}) {
+export async function politeFetch(url: string, opts: { fetcher?: Fetcher; minDelayMs?: number; accept?: string } = {}) {
   const f = opts.fetcher ?? fetch;
   const u = new URL(url);
   if (u.protocol !== "https:" && u.protocol !== "http:") return { ok: false as const, reason: "unsupported URL" };
@@ -39,7 +39,7 @@ export async function politeFetch(url: string, opts: { fetcher?: Fetcher; minDel
   lastHit.set(u.host, Date.now());
 
   try {
-    const res = await f(url, { headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml" }, redirect: "follow", signal: AbortSignal.timeout(15_000) });
+    const res = await f(url, { headers: { "user-agent": USER_AGENT, accept: opts.accept ?? "text/html,application/xhtml+xml" }, redirect: "follow", signal: AbortSignal.timeout(15_000) });
     if (!res.ok) return { ok: false as const, reason: `HTTP ${res.status}` };
     const len = Number(res.headers.get("content-length") ?? 0);
     if (len > MAX_BYTES) return { ok: false as const, reason: "page too large" };

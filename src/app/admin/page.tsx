@@ -16,6 +16,7 @@ function Kpi({ label, value, note, href }: { label: string; value: string; note?
 
 export default async function AdminDashboard() {
   const weekAgo = new Date(Date.now() - 7 * 864e5);
+  const now = new Date();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const [published, claimed, drafts, held, activeSubs, mrr, leads, posts, jobs] = await Promise.all([
     prisma.organization.count({ where: { status: "PUBLISHED" } }),
@@ -25,7 +26,7 @@ export default async function AdminDashboard() {
     prisma.subscription.count({ where: { status: { in: ["active", "trialing", "past_due"] } } }),
     prisma.subscription.aggregate({ where: { status: { in: ["active", "trialing", "past_due"] } }, _sum: { monthlyAmountCents: true } }),
     prisma.lead.count({ where: { createdAt: { gte: weekAgo } } }),
-    prisma.blogPost.count({ where: { status: "PUBLISHED", publishedAt: { gte: monthStart } } }),
+    prisma.blogPost.count({ where: { status: { in: ["PUBLISHED", "SCHEDULED"] }, publishedAt: { gte: monthStart, lte: now } } }),
     prisma.ingestJob.findMany({ orderBy: { startedAt: "desc" }, take: 5 }),
   ]);
   const usd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });

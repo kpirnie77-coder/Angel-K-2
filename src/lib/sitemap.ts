@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { INDEX_THRESHOLD } from "@/lib/flags";
 import { slugify } from "@/lib/normalize";
 import { siteUrl } from "@/lib/utils";
+import { livePostWhere } from "@/lib/blog/live";
 
 export type SitemapEntry = { loc: string; lastmod?: Date };
 export const LISTINGS_PER_SITEMAP = 5000;
@@ -119,6 +120,13 @@ export async function listingChunk(n: number): Promise<SitemapEntry[]> {
 }
 
 export async function blogEntries(): Promise<SitemapEntry[]> {
-  const posts = await prisma.blogPost.findMany({ where: { status: "PUBLISHED", publishedAt: { lte: new Date() } }, select: { slug: true, updatedAt: true } });
-  return posts.map((p) => ({ loc: siteUrl(`/blog/${p.slug}`), lastmod: p.updatedAt }));
+  const posts = await prisma.blogPost.findMany({ where: livePostWhere(), select: { slug: true, updatedAt: true, publishedAt: true, category: { select: { slug: true } } }, orderBy: { publishedAt: "desc" } });
+  const latest = (d: { updatedAt: Date; publishedAt: Date | null }) => max(d.updatedAt, d.publishedAt ?? undefined);
+  const cats = new Map<string, Bucket>();
+  for (const p of posts) if (p.category) bump(cats, p.category.slug.replace(/^blog-/, ""), latest(p)!);
+  return [
+    ...(posts.length ? [{ loc: siteUrl("/blog"), lastmod: latest(posts[0]) }] : []),
+    ...[...cats].filter(([, b]) => b.count >= INDEX_THRESHOLD).map(([slug, b]) => ({ loc: siteUrl(`/blog/${slug}`), lastmod: b.lastmod })),
+    ...posts.map((p) => ({ loc: siteUrl(`/blog/${p.slug}`), lastmod: latest(p) })),
+  ];
 }

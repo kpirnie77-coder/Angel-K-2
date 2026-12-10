@@ -41,9 +41,21 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
   directory profiles; 14-day removal purge with suppression (cancels live Stripe subscriptions first);
   leads (claimed listings only, TCPA consent, rate limit, admin inbox + CSV export, owner inbox); owner edit
   requests with editor approval; bar-number match hint on claims. Crons: `purge-removals`, `enrich-websites`.
+- **Phase 4 (done):** blog pipeline (`lib/blog/`). Cron `/api/cron/blog-pipeline` (`0 13 * * 2,5`) publishes
+  due scheduled posts, then drafts one article: topic = top QUEUED, else newest SUGGESTED (from public feeds via
+  `politeFetch`, plus seasonal angles; `data/blog-sources.ts`). Drafting uses Claude with web search/fetch limited
+  to `SOURCE_DOMAINS` and a `submit_draft` tool; `validateDraft` (900–1,400 words, 4–8 fetched whitelisted
+  sources, 2–3 internal hub links, required sections, Markdown only, every bill/statute/case/docket found in a
+  fetched page) sends problems back up to twice. Drafts land `IN_REVIEW`; reviewers are emailed; Admin → Blog
+  approves (re-runs checks, needs a named reviewer, an Idaho attorney for legislation and case law), schedules,
+  edits or rejects. Publish → IndexNow ping and newsletter webhook (both optional), sitemap-blog, OG image.
+  Posts render as Markdown via react-markdown (MDX-compatible text, never compiled or executed).
 - **Waiting on the owner:** Stripe test keys, Resend key, Google OAuth credentials, Google Places and Yelp
-  API keys, Vercel and Neon/Supabase project. Confirm the Idaho State Bar's terms before any automated roster use.
-- **Phase 4 next:** blog models, MDX, topic queue, generation job, review gate, cron, newsletter hook.
+  API keys, Anthropic API key, Vercel and Neon/Supabase project. Confirm the Idaho State Bar's terms before any
+  automated roster use. Confirm whether the Legislature and ISB publish feeds (TODO in `data/blog-sources.ts`).
+- **Google Indexing API is not used:** Google limits it to job-posting and livestream pages, so blog posts rely
+  on sitemap-blog (real lastmod) and IndexNow instead.
+- **Phase 5 next:** ad slots, consent mode, ads.txt, GA4 events, Lighthouse, 404/500, redirects and settings admin.
 
 ## Commands
 
@@ -76,6 +88,8 @@ NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [admi
 - Third-party fetches go through `politeFetch` (`lib/enrich/http.ts`): robots.txt, identified user agent, per-host delay.
 - Never store Google Places content beyond the Place ID, or Yelp data beyond 24 hours; ratings come from `lib/ratings.ts`.
 - Wrap wide tables in `relative overflow-x-auto` with `tabIndex={0} role="region" aria-label`.
+- Blog: nothing generated is ever published without `approvePost`. `/blog/[slug]` serves both categories and
+  posts, so post slugs never reuse a category slug (`uniquePostSlug`). Visible posts use `livePostWhere()`.
 
 ---
 

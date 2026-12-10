@@ -97,6 +97,8 @@ enum BlogStatus {
 }
 
 enum TopicStatus {
+  /// Found by the topic finder (feeds, seasonal angles); used only when nothing is QUEUED.
+  SUGGESTED
   QUEUED
   IN_PROGRESS
   USED
@@ -449,6 +451,23 @@ model BlogPost {
   seoDescription    String?
   readingTimeMin    Int?
   relatedListingIds String[]
+  topicId           String?
+  topic             BlogTopic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  /// Credential shown with the reviewer's name, e.g. "Attorney licensed in Idaho".
+  reviewerTitle     String?
+  reviewerIsAttorney Boolean   @default(false)
+  reviewedAt        DateTime?
+  /// The editor or admin who approved or rejected the post.
+  decidedById       String?
+  rejectedReason    String?
+  /// Result of the editorial checks (lib/blog/validate.ts) for the current text.
+  checks            Json?
+  /// Model, token use and research log for AI-assisted drafts.
+  generation        Json?
+  /// Bill numbers, statutes, case names and dockets found in the fetched sources.
+  verifiedCitations String[]
+  indexNowAt        DateTime?
+  newsletterAt      DateTime?
 
   @@index([status, publishedAt])
 }
@@ -463,7 +482,11 @@ model BlogTopic {
   status        TopicStatus @default(QUEUED)
   scheduledFor  DateTime?
   notes         String?
+  /// Where a suggested topic came from (feed item or seasonal angle).
+  sourceUrl     String?     @unique
+  sourceName    String?
   createdAt     DateTime    @default(now())
+  posts         BlogPost[]
 
   @@index([status, priority])
 }

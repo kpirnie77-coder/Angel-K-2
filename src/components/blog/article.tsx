@@ -1,0 +1,146 @@
+import Link from "next/link";
+import type { BlogPost, Category } from "@prisma/client";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { JsonLd } from "@/components/json-ld";
+import { BLOG_DISCLAIMER } from "@/data/disclaimers";
+import { sourcesOf } from "@/lib/blog/posts";
+import { SITE_NAME } from "@/lib/seo";
+import { siteUrl } from "@/lib/utils";
+import { Markdown } from "./markdown";
+
+export const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Boise" });
+
+/** The public article. Also used for the admin preview (`preview`), which skips JSON-LD and breadcrumbs. */
+export function BlogArticle({ post, preview = false }: { post: BlogPost & { category: Category | null }; preview?: boolean }) {
+  const sources = sourcesOf(post);
+  const catSlug = post.category?.slug.replace(/^blog-/, "");
+  const path = `/blog/${post.slug}`;
+  const disclaimer = post.aiAssisted ? BLOG_DISCLAIMER.paragraphs : BLOG_DISCLAIMER.paragraphs.filter((p) => !/AI tools/.test(p));
+  const crumbs = [
+    { name: "Home", href: "/" },
+    { name: "Blog", href: "/blog" },
+    ...(post.category && catSlug ? [{ name: post.category.name, href: `/blog/${catSlug}` }] : []),
+    { name: post.title, href: path },
+  ];
+  const published = post.publishedAt ?? post.createdAt;
+  const updated = post.updatedAt > published && post.updatedAt.getTime() - published.getTime() > 864e5 ? post.updatedAt : null;
+  return (
+    <article className="mx-auto max-w-3xl px-4 py-6">
+      {preview ? null : (
+        <>
+          <Breadcrumbs items={crumbs} />
+          <JsonLd
+            data={[
+              {
+                "@context": "https://schema.org",
+                "@type": "Article",
+                headline: post.title,
+                description: post.seoDescription ?? post.dek ?? undefined,
+                datePublished: published.toISOString(),
+                dateModified: (updated ?? published).toISOString(),
+                mainEntityOfPage: siteUrl(path),
+                image: siteUrl(`${path}/opengraph-image`),
+                articleSection: post.category?.name,
+                author: { "@type": "Organization", name: post.authorName, url: siteUrl("/editorial-policy") },
+                publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl("/") },
+                ...(post.reviewerName ? { reviewedBy: { "@type": "Person", name: post.reviewerName, ...(post.reviewerTitle ? { jobTitle: post.reviewerTitle } : {}) } } : {}),
+                citation: sources.map((s) => ({ "@type": "CreativeWork", name: s.title, url: s.url })),
+                isAccessibleForFree: true,
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "WebPage",
+                url: siteUrl(path),
+                name: post.title,
+                ...(post.reviewerName ? { reviewedBy: { "@type": "Person", name: post.reviewerName }, lastReviewed: (post.reviewedAt ?? published).toISOString().slice(0, 10) } : {}),
+              },
+            ]}
+          />
+        </>
+      )}
+      <header className="mt-4">
+        {post.category && catSlug ? (
+          <p className="text-base font-semibold">
+            {preview ? post.category.name : <Link href={`/blog/${catSlug}`} className="link">{post.category.name}</Link>}
+          </p>
+        ) : null}
+        {preview ? <p className="mt-1 text-3xl font-bold tracking-tight">{post.title}</p> : <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{post.title}</h1>}
+        {post.dek ? <p className="mt-3 text-xl text-muted-foreground">{post.dek}</p> : null}
+        <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-base">
+          <div className="flex gap-1">
+            <dt>Published</dt>
+            <dd>
+              <time dateTime={published.toISOString()}>{fmtDate(published)}</time>
+            </dd>
+          </div>
+          {updated ? (
+            <div className="flex gap-1">
+              <dt>Updated</dt>
+              <dd>
+                <time dateTime={updated.toISOString()}>{fmtDate(updated)}</time>
+              </dd>
+            </div>
+          ) : null}
+          {post.readingTimeMin ? (
+            <div className="flex gap-1">
+              <dt className="sr-only">Reading time</dt>
+              <dd>{post.readingTimeMin} min read</dd>
+            </div>
+          ) : null}
+          <div className="flex gap-1">
+            <dt>By</dt>
+            <dd>{post.authorName}</dd>
+          </div>
+          {post.reviewerName ? (
+            <div className="flex gap-1">
+              <dt>Reviewed by</dt>
+              <dd>
+                {post.reviewerName}
+                {post.reviewerTitle ? `, ${post.reviewerTitle}` : ""}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+        {post.aiAssisted ? <p className="mt-2 text-base text-muted-foreground">Drafted with AI assistance and reviewed by a person before publication.</p> : null}
+      </header>
+
+      <div className="mt-8">
+        <Markdown source={post.bodyMdx} />
+      </div>
+
+      {sources.length ? (
+        <section aria-labelledby="sources-h" className="mt-10">
+          <h2 id="sources-h" className="text-2xl font-bold">
+            Sources
+          </h2>
+          <ol className="prose-link mt-3 list-decimal space-y-2 pl-6 text-base">
+            {sources.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} rel="noopener">
+                  {s.title}
+                  <span className="sr-only"> (external site)</span>
+                </a>
+                {s.publisher ? `, ${s.publisher}` : ""}
+                {s.retrievedAt ? <span className="text-muted-foreground"> (retrieved {fmtDate(new Date(s.retrievedAt))})</span> : null}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
+      <aside aria-labelledby="about-article-h" className="mt-10 rounded-lg border-2 border-border p-5 text-base">
+        <h2 id="about-article-h" className="text-xl font-bold">
+          {BLOG_DISCLAIMER.heading}
+        </h2>
+        {disclaimer.map((p) => (
+          <p key={p} className="mt-2">
+            {p}
+          </p>
+        ))}
+        <p className="prose-link mt-2">
+          <Link href="/editorial-policy">Read our editorial policy</Link> or <Link href="/lawyers">find an Idaho lawyer</Link>.
+        </p>
+      </aside>
+    </article>
+  );
+}

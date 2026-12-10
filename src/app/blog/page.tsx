@@ -1,35 +1,47 @@
-import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { pageMetadata } from "@/lib/seo";
-import { StaticPage } from "@/components/static-page";
+import { livePostWhere } from "@/lib/blog/live";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Pagination } from "@/components/pagination";
+import { CategoryNav, PostList } from "@/components/blog/post-list";
 
 export const revalidate = 600;
+const PER_PAGE = 15;
 
-export async function generateMetadata() {
-  const count = await prisma.blogPost.count({ where: { status: "PUBLISHED" } });
-  return pageMetadata({ title: "Idaho Legal News & Guides", description: "Idaho-specific legal news, legislation and rule changes, case law and practical guides, reviewed by a person before publication. General information, not legal advice.", path: "/blog", index: count > 0 });
+const pageOf = (p?: string) => Math.max(1, Number.parseInt(p ?? "1", 10) || 1);
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const page = pageOf((await searchParams).page);
+  const count = await prisma.blogPost.count({ where: livePostWhere() });
+  return pageMetadata({
+    title: page > 1 ? `Idaho Legal News & Guides, page ${page}` : "Idaho Legal News & Guides",
+    description: "Idaho-specific legal news, legislation and rule changes, case law and practical guides, reviewed by a person before publication. General information, not legal advice.",
+    path: page > 1 ? `/blog?page=${page}` : "/blog",
+    index: count > 0,
+  });
 }
 
-export default async function BlogIndex() {
-  const posts = await prisma.blogPost.findMany({ where: { status: "PUBLISHED", publishedAt: { lte: new Date() } }, orderBy: { publishedAt: "desc" }, take: 30, include: { category: true } });
+export default async function BlogIndex({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const page = pageOf((await searchParams).page);
+  const where = livePostWhere();
+  const [posts, count] = await Promise.all([
+    prisma.blogPost.findMany({ where, orderBy: { publishedAt: "desc" }, skip: (page - 1) * PER_PAGE, take: PER_PAGE, include: { category: true } }),
+    prisma.blogPost.count({ where }),
+  ]);
   return (
-    <StaticPage title="Idaho legal news and guides" path="/blog">
-      {posts.length ? (
-        <ul className="space-y-6">
-          {posts.map((p) => (
-            <li key={p.id} className="list-none">
-              <article>
-                <h2 className="!mt-0 text-xl font-bold"><Link href={`/blog/${p.slug}`}>{p.title}</Link></h2>
-                <p className="text-base text-muted-foreground">{p.publishedAt?.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}{p.category ? ` · ${p.category.name}` : ""}</p>
-                {p.dek ? <p className="text-base">{p.dek}</p> : null}
-              </article>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>Our first articles are being written and reviewed. Every article is checked by a person, and articles about legislation and case law by an Idaho-licensed attorney, before publication.</p>
-      )}
-      {/* TODO(PHASE-4): /blog/[category], /blog/[slug] with MDX rendering, Article JSON-LD and the review gate. */}
-    </StaticPage>
+    <div className="mx-auto max-w-3xl px-4 py-6">
+      <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Blog", href: "/blog" }]} />
+      <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Idaho legal news and guides</h1>
+      <p className="mt-3 text-lg">General information about Idaho law, written for Idaho residents and reviewed by a person before publication. Articles on legislation and case law are reviewed by an Idaho-licensed attorney. Nothing here is legal advice.</p>
+      <CategoryNav />
+      <div className="mt-8">
+        {posts.length ? (
+          <PostList posts={posts} />
+        ) : (
+          <p className="text-lg">Our first articles are being written and reviewed. Every article is checked by a person, and articles about legislation and case law by an Idaho-licensed attorney, before publication.</p>
+        )}
+      </div>
+      <Pagination page={page} pages={Math.ceil(count / PER_PAGE)} href={(p) => (p > 1 ? `/blog?page=${p}` : "/blog")} />
+    </div>
   );
 }
