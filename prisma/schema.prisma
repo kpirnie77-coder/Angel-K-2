@@ -104,6 +104,7 @@ enum TopicStatus {
 }
 
 enum JobStatus {
+  PREVIEW
   RUNNING
   SUCCEEDED
   FAILED
@@ -213,6 +214,7 @@ model Organization {
   waitlist         FeaturedWaitlist[]
   duplicatesAsA    DuplicateCandidate[]   @relation("DuplicateA")
   duplicatesAsB    DuplicateCandidate[]   @relation("DuplicateB")
+  editRequests     EditRequest[]
 
   @@index([city, status])
   @@index([county, status])
@@ -312,6 +314,12 @@ model ExternalProfile {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   sourceName     String
   url            String
+  /// Provider's own id (Google Place ID, Yelp business id). Ratings are never stored: they are
+  /// fetched live under each provider's terms and only shown when SHOW_THIRD_PARTY_RATINGS=true.
+  sourceId       String?
+  /// "link-only" directories (Avvo, Justia…) vs. "official-api" matches (Google, Yelp).
+  kind           String       @default("link-only")
+  matchedAt      DateTime?
   createdAt      DateTime     @default(now())
 
   @@unique([organizationId, sourceName])
@@ -473,6 +481,12 @@ model IngestJob {
   recordsUpdated Int       @default(0)
   recordsSkipped Int       @default(0)
   errors         Json?
+  /// Per-row changes (RowChange[]) so the job can be rolled back.
+  changes        Json?
+  /// The uploaded file, kept only between preview and commit.
+  pendingText    String?
+  actorId        String?
+  rolledBackAt   DateTime?
 }
 
 model AuditLog {
@@ -555,6 +569,7 @@ model User {
   sessions        Session[]
   claimedListings Organization[] @relation("ClaimedListings")
   claimRequests   ClaimRequest[]
+  editRequests    EditRequest[]
 }
 
 model Account {
@@ -606,4 +621,21 @@ model DuplicateCandidate {
 
   @@unique([aId, bId])
   @@index([status, score])
+}
+
+/// An owner's proposed changes to their listing. Applied only when an editor approves.
+model EditRequest {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  changes        Json
+  note           String?
+  status         RequestStatus @default(PENDING)
+  createdAt      DateTime      @default(now())
+  decidedAt      DateTime?
+  decidedById    String?
+
+  @@index([status, createdAt])
 }

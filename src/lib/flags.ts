@@ -1,6 +1,6 @@
 /** Server-side feature flags. Read at request time so they can change without a rebuild. */
 export const flags = {
-  /** Third-party ratings stay hidden until the official Google Places / Yelp adapters ship (Phase 3). */
+  /** Live Google / Yelp ratings for matched listings (lib/ratings.ts). Off until the owner turns it on. */
   showThirdPartyRatings: () => process.env.SHOW_THIRD_PARTY_RATINGS === "true",
   adsEnabled: () => process.env.NEXT_PUBLIC_ADS_ENABLED === "true",
   annualPrice: () => process.env.FEATURE_ANNUAL_PRICE === "true",

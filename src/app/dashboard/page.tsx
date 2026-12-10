@@ -5,7 +5,10 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { describeScope, scopePath } from "@/lib/featured";
-import { submitListing } from "@/app/owner-actions";
+import { requestEdit, submitListing } from "@/app/owner-actions";
+import { hoursText } from "@/lib/edit-requests";
+import { formatPhone } from "@/lib/normalize";
+import { EditRequestForm } from "./edit-request-form";
 import { AddListingForm } from "./add-listing-form";
 
 export const metadata: Metadata = { title: "Your dashboard", robots: { index: false, follow: false } };
@@ -28,6 +31,8 @@ export default async function Dashboard({ searchParams }: Props) {
         subscriptions: { orderBy: { createdAt: "desc" } },
         waitlist: true,
         _count: { select: { leads: { where: { createdAt: { gte: monthAgo } } } } },
+        leads: { orderBy: { createdAt: "desc" }, take: 10 },
+        editRequests: { where: { status: "PENDING" }, select: { id: true } },
       },
     }),
     prisma.claimRequest.findMany({ where: { userId: user.id, status: "PENDING" }, include: { organization: { select: { name: true, slug: true } } } }),
@@ -86,7 +91,34 @@ export default async function Dashboard({ searchParams }: Props) {
                       </form>
                     ) : null}
                   </div>
-                  {/* TODO(PHASE-3): owner edits to listing details (submitted for review), lead inbox. */}
+                  {l.leads.length ? (
+                    <details className="mt-4">
+                      <summary className="min-h-11 cursor-pointer py-2 font-semibold">Latest messages ({l.leads.length})</summary>
+                      <ul className="mt-2 space-y-3">
+                        {l.leads.map((m) => (
+                          <li key={m.id} className="rounded-md border border-border p-3">
+                            <p className="font-semibold">
+                              {m.name} · <a href={`mailto:${m.email}`} className="link">{m.email}</a>
+                              {m.phone ? <> · <a href={`tel:${m.phone}`} className="link">{m.phone}</a></> : null}
+                            </p>
+                            <p className="text-sm text-muted-foreground">{m.createdAt.toLocaleString("en-US")}</p>
+                            <p className="mt-1 whitespace-pre-line">{m.message}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : null}
+                  <details className="mt-4">
+                    <summary className="min-h-11 cursor-pointer py-2 font-semibold">Suggest changes to this listing<span className="sr-only">: {l.name}</span></summary>
+                    {l.editRequests.length ? <p className="mt-2">You have changes waiting for review. You can send more; we&apos;ll review them together.</p> : null}
+                    <div className="mt-3">
+                      <EditRequestForm
+                        action={requestEdit.bind(null, l.id)}
+                        listingId={l.id}
+                        current={{ description: l.description ?? "", phone: formatPhone(l.phone) ?? "", website: l.website ?? "", email: l.email ?? "", addressLine1: l.addressLine1 ?? "", addressLine2: l.addressLine2 ?? "", postalCode: l.postalCode ?? "", hoursText: hoursText(l.hours) }}
+                      />
+                    </div>
+                  </details>
                   {l.subscriptions.length ? (
                     <div className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label={`Featured placements for ${l.name}`}>
                       <table className="w-full min-w-[480px] text-left">

@@ -9,7 +9,7 @@
  *
  * Coordinates and population are intentionally left out: they will be filled
  * from U.S. Census Gazetteer files rather than typed by hand.
- * TODO(PHASE-3): import lat/lng + population from the Census Gazetteer.
+ * TODO(PHASE-5): import lat/lng + population from the Census Gazetteer.
  */
 
 export type RegionDef = { slug: string; name: string; districts: number[]; blurb: string };

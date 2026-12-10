@@ -65,7 +65,8 @@ export async function claimListing(organizationId: string, _prev: ActionState, f
     await approveClaim(claim.id, null);
     redirect("/dashboard?claimed=1");
   }
-  // TODO(PHASE-3): auto-approve on an Idaho State Bar roster match (bar number + name + firm).
+  // No auto-approve on a bar-number match: bar numbers are public, so a match proves nothing about
+  // who is claiming. Admin → Claims shows whether the number matches a verified attorney at the firm.
   return { ok: true, message: "Thanks. We'll review your claim and email you, usually within two business days." };
 }
 
@@ -88,7 +89,7 @@ export async function requestRemoval(organizationId: string, _prev: ActionState,
     prisma.attorney.updateMany({ where: { organizationId }, data: { status: "UNPUBLISHED" } }),
   ]);
   await audit({ actorId: user.id, action: "removal.request", entityType: "Organization", entityId: organizationId, before, after: { status: "UNPUBLISHED" } });
-  // TODO(PHASE-3): purge job deletes the listing and derived data after purgeAfter and writes the Suppression row.
+  // /api/cron/purge-removals deletes it after purgeAfter and writes the Suppression row (lib/purge.ts).
   revalidatePath(`/listing/${org.slug}`);
   return { ok: true, message: "Done. The listing is no longer shown on IdahoLegal.org, and it will be permanently deleted in 14 days. Future imports won't add it back." };
 }
@@ -150,4 +151,22 @@ export async function submitListing(_prev: ActionState, fd: FormData): Promise<A
   if (user.role === "VISITOR") await prisma.user.update({ where: { id: user.id }, data: { role: "OWNER" } });
   await audit({ actorId: user.id, action: "listing.submit", entityType: "Organization", entityId: org.id });
   return { ok: true, message: "Thanks. Your listing is waiting for review, and we'll email you when it's published." };
+}
+
+/** An owner proposes changes to their listing; an editor reviews them in Admin → Claims & requests. */
+export async function requestEdit(organizationId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser("/dashboard");
+  const v = values(fd);
+  const org = await prisma.organization.findUnique({ where: { id: organizationId } });
+  if (!org || org.claimedByUserId !== user.id) return { message: "You can only suggest changes to listings you manage.", values: v };
+  const { diffEdit } = await import("@/lib/edit-requests");
+  const { errors, changes } = diffEdit(org, v);
+  if (Object.keys(errors).length) return { errors, message: "Fix the highlighted fields.", values: v };
+  if (!Object.keys(changes).length) return { message: "Nothing changed. Edit a field before sending.", values: v };
+  const note = (v.note ?? "").trim().slice(0, 1000) || null;
+  await prisma.editRequest.create({ data: { organizationId, userId: user.id, changes, note } });
+  await audit({ actorId: user.id, action: "listing.edit-request", entityType: "Organization", entityId: organizationId, after: { fields: Object.keys(changes) } });
+  const admin = (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim();
+  if (admin) await sendEmail({ to: admin, subject: `Edit request: ${org.name}`, text: `${user.email} asked to change ${Object.keys(changes).join(", ")} on ${org.name}.\nReview: ${siteUrl("/admin/claims")}` });
+  return { ok: true, message: "Thanks. Your changes are waiting for review, and we'll email you when they're live.", values: v };
 }

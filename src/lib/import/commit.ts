@@ -1,11 +1,25 @@
 import type { PrismaClient, Prisma } from "@prisma/client";
+
+export type Db = PrismaClient | Prisma.TransactionClient;
 import { domainOf, nameCityKey, slugify } from "@/lib/normalize";
 import { REVIEW, canAutoMerge, dedupeScore, namedBranches } from "@/lib/dedupe";
 import type { NormalizedRecord } from "./types";
 
-export type CommitResult = { action: "created" | "updated" | "skipped"; id?: string; reason?: string; queuedForReview?: number };
+/** What one row did, with enough detail to undo it (see rollback.ts). */
+export type RowChange = {
+  id: string;
+  name: string;
+  /** Fields this row changed on an existing listing, with their previous values. */
+  before?: Record<string, unknown>;
+  /** The values it wrote, so a rollback can tell whether someone edited them since. */
+  after?: Record<string, unknown>;
+  sourceRecord?: { id: string; previous?: Record<string, unknown> };
+  addedCategoryIds?: string[];
+  status?: string;
+};
+export type CommitResult = { action: "created" | "updated" | "skipped"; id?: string; reason?: string; queuedForReview?: number; change?: RowChange };
 
-async function uniqueSlug(db: PrismaClient, base: string) {
+async function uniqueSlug(db: Db, base: string) {
   let slug = base;
   for (let i = 2; ; i++) {
     const [o, a] = await Promise.all([
@@ -25,7 +39,7 @@ async function uniqueSlug(db: PrismaClient, base: string) {
  *      ≥ 0.85 is the same entity, 0.65–0.85 creates the listing and queues the pair for review.
  * A shared phone alone is never enough to merge (branch offices often share one number).
  */
-export async function commitRecord(db: PrismaClient, rec: NormalizedRecord, actorId: string | null = null): Promise<CommitResult> {
+export async function commitRecord(db: Db, rec: NormalizedRecord, actorId: string | null = null): Promise<CommitResult> {
   const key = nameCityKey(rec.name, rec.city);
   const domain = domainOf(rec.website);
 
@@ -121,26 +135,28 @@ export async function commitRecord(db: PrismaClient, rec: NormalizedRecord, acto
     const fill = Object.fromEntries(
       Object.entries(data).filter(([k, v]) => !blank(v) && (existing.via === "source" || blank(current?.[k]))),
     );
+    const before = Object.fromEntries(Object.keys(fill).filter((k) => JSON.stringify(current?.[k]) !== JSON.stringify(fill[k])).map((k) => [k, current?.[k] ?? null]));
     await db.organization.update({ where: { id: existing.id }, data: fill });
     // Same source seen again → refresh its record instead of piling up copies.
     const prior = await db.sourceRecord.findFirst({
       where: rec.externalId
         ? { organizationId: existing.id, sourceId: rec.externalId }
         : { organizationId: existing.id, sourceName: sourceData.sourceName, sourceUrl: sourceData.sourceUrl, sourceId: null },
-      select: { id: true },
     });
-    if (prior) await db.sourceRecord.update({ where: { id: prior.id }, data: sourceData });
-    else await db.sourceRecord.create({ data: { ...sourceData, organizationId: existing.id } });
-    const hasPrimary = await db.organizationCategory.count({ where: { organizationId: existing.id, isPrimary: true } });
-    for (const [i, c] of categories.entries()) {
-      await db.organizationCategory.upsert({
-        where: { organizationId_categoryId: { organizationId: existing.id, categoryId: c.id } },
-        create: { organizationId: existing.id, categoryId: c.id, isPrimary: !hasPrimary && i === 0 },
-        update: {},
-      });
+    let sourceRecord: RowChange["sourceRecord"];
+    if (prior) {
+      await db.sourceRecord.update({ where: { id: prior.id }, data: sourceData });
+      const { sourceName, sourceType, sourceId, sourceUrl, payload, retrievedAt, licenseNotes, ttlDays } = prior;
+      sourceRecord = { id: prior.id, previous: { sourceName, sourceType, sourceId, sourceUrl, payload, retrievedAt, licenseNotes, ttlDays } };
+    } else sourceRecord = { id: (await db.sourceRecord.create({ data: { ...sourceData, organizationId: existing.id } })).id };
+    const linked = await db.organizationCategory.findMany({ where: { organizationId: existing.id }, select: { categoryId: true, isPrimary: true } });
+    const hasPrimary = linked.some((l) => l.isPrimary);
+    const addedCategoryIds = categories.filter((c) => !linked.some((l) => l.categoryId === c.id)).map((c) => c.id);
+    if (addedCategoryIds.length) {
+      await db.organizationCategory.createMany({ data: addedCategoryIds.map((categoryId, i) => ({ organizationId: existing.id, categoryId, isPrimary: !hasPrimary && i === 0 })) });
     }
     await db.auditLog.create({ data: { actorId, action: "import.update", entityType: "Organization", entityId: existing.id, after: { source: rec.source.url } } });
-    return { action: "updated", id: existing.id };
+    return { action: "updated", id: existing.id, change: { id: existing.id, name: String(current?.name ?? rec.name), before, after: Object.fromEntries(Object.keys(before).map((k) => [k, fill[k]])), sourceRecord, addedCategoryIds } };
   }
 
   const slug = await uniqueSlug(db, rec.slugHint ?? slugify(`${rec.name} ${rec.city}`));
@@ -183,6 +199,6 @@ export async function commitRecord(db: PrismaClient, rec: NormalizedRecord, acto
   }
 
   await db.auditLog.create({ data: { actorId, action: "import.create", entityType: "Organization", entityId: org.id, after: { status, source: rec.source.url } } });
-  return { action: "created", id: org.id, queuedForReview: review.length };
+  return { action: "created", id: org.id, queuedForReview: review.length, change: { id: org.id, name: org.name, status } };
 }
 

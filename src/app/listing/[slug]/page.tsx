@@ -1,3 +1,7 @@
+import { LeadForm } from "@/components/lead-form";
+import { sendLead } from "@/app/lead-actions";
+import { Suspense } from "react";
+import { RatingsElsewhere } from "@/components/ratings-elsewhere";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
@@ -7,7 +11,6 @@ import { Breadcrumbs, type Crumb } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
 import { LISTING_DISCLAIMER } from "@/data/disclaimers";
 import { prisma } from "@/lib/db";
-import { flags } from "@/lib/flags";
 import { formatPhone } from "@/lib/normalize";
 import { redirectOrNotFound } from "@/lib/redirects";
 import { pageMetadata } from "@/lib/seo";
@@ -25,7 +28,8 @@ const load = cache(async (slug: string) => {
     include: {
       categories: { include: { category: true }, orderBy: { isPrimary: "desc" } },
       attorneys: { where: { status: "PUBLISHED" }, orderBy: { lastName: "asc" } },
-      sourceRecords: { orderBy: { retrievedAt: "desc" } },
+      // Attempts that read nothing (robots.txt said no, site down) are not sources.
+      sourceRecords: { where: { OR: [{ licenseNotes: null }, { NOT: { licenseNotes: { startsWith: "Not read" } } }] }, orderBy: { retrievedAt: "desc" } },
       externalProfiles: true,
       region: { include: { parent: true } },
     },
@@ -100,7 +104,6 @@ function OrgProfile({ org }: { org: OrgData }) {
   const countySlug = org.region?.parent?.slug;
   const crumbs = [...locationCrumbs(org.city, org.county, citySlug, countySlug), { name: org.name, href: `/listing/${org.slug}` }];
   const hours = org.hours as Record<string, string> | null;
-  const showRating = flags.showThirdPartyRatings() && org.aggregatedRating != null && org.aggregatedRatingSource;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -179,17 +182,9 @@ function OrgProfile({ org }: { org: OrgData }) {
             </section>
           ) : null}
 
-          {showRating ? (
-            <section aria-labelledby="rating-heading">
-              <h2 id="rating-heading" className="text-xl font-bold">
-                Ratings elsewhere
-              </h2>
-              {/* TODO(PHASE-3): official Google / Yelp attribution components and branding. */}
-              <p className="mt-2">
-                {org.aggregatedRating?.toFixed(1)} out of 5 from {org.aggregatedReviewCount} reviews on {org.aggregatedRatingSource}.
-              </p>
-            </section>
-          ) : null}
+          <Suspense fallback={null}>
+            <RatingsElsewhere profiles={org.externalProfiles.filter((p) => p.kind === "official-api")} />
+          </Suspense>
 
           <section aria-labelledby="sources-heading">
             <h2 id="sources-heading" className="text-xl font-bold">
@@ -227,6 +222,18 @@ function OrgProfile({ org }: { org: OrgData }) {
               </>
             ) : null}
           </section>
+
+          {org.isClaimed && org.status === "PUBLISHED" ? (
+            <section aria-labelledby="message-heading" className="rounded-lg border border-border p-4">
+              <h2 id="message-heading" className="text-xl font-bold">
+                Send a message to {org.name}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">Your message goes to the provider, who manages this listing. Sending it doesn&apos;t make you their client.</p>
+              <div className="mt-4">
+                <LeadForm action={sendLead.bind(null, org.id)} providerName={org.name} />
+              </div>
+            </section>
+          ) : null}
 
           <aside aria-label="Disclaimer" className="rounded-lg border border-border bg-surface p-4 text-sm">
             <p>{LISTING_DISCLAIMER}</p>

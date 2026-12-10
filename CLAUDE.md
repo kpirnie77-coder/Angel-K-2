@@ -33,10 +33,17 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
   613 published, 25 non-legal held `UNPUBLISHED` (reviewed by slug in `src/data/seed-review.ts`),
   1 held as `DRAFT` (Social Security office). Ratings are dropped before storage. Duplicate scoring
   (`lib/dedupe.ts`) queues near-duplicates in **Admin → Duplicates**; merges are reversible (`lib/merge.ts`).
-- **Waiting on the owner:** Stripe test keys, Resend key,
-  Google OAuth credentials, Vercel and Neon/Supabase project.
-- **Phase 3 next:** ISB roster adapter, firm-website enrichment, Google Places / Yelp behind flags,
-  import preview/rollback, 14-day purge job, owner edit requests, leads.
+- **Phase 3 (done):** import preview (dry run in a rolled-back transaction) and job rollback; firm-website
+  enrichment (robots.txt, 90-day cache, facts only; `lib/enrich/`); Google Places and Yelp matching behind
+  API keys (only their ids are stored, ratings fetched live under each provider's terms and shown only when
+  `SHOW_THIRD_PARTY_RATINGS=true`); Idaho State Bar checks recorded by editors against the public roster
+  (no scraping; 30-day re-check queue in Admin → Bar checks; attorneys public only when active); link-only
+  directory profiles; 14-day removal purge with suppression (cancels live Stripe subscriptions first);
+  leads (claimed listings only, TCPA consent, rate limit, admin inbox + CSV export, owner inbox); owner edit
+  requests with editor approval; bar-number match hint on claims. Crons: `purge-removals`, `enrich-websites`.
+- **Waiting on the owner:** Stripe test keys, Resend key, Google OAuth credentials, Google Places and Yelp
+  API keys, Vercel and Neon/Supabase project. Confirm the Idaho State Bar's terms before any automated roster use.
+- **Phase 4 next:** blog models, MDX, topic queue, generation job, review gate, cron, newsletter hook.
 
 ## Commands
 
@@ -66,6 +73,8 @@ NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [admi
 - Slot queries go through helpers in `lib/featured.ts`; pass `now` through for testable time.
 - Imports never merge on a shared phone alone: branch offices share numbers. Auto-merge needs the same
   city and ≥ 70% name similarity; a merged-in row only fills blank fields.
+- Third-party fetches go through `politeFetch` (`lib/enrich/http.ts`): robots.txt, identified user agent, per-host delay.
+- Never store Google Places content beyond the Place ID, or Yelp data beyond 24 hours; ratings come from `lib/ratings.ts`.
 - Wrap wide tables in `relative overflow-x-auto` with `tabIndex={0} role="region" aria-label`.
 
 ---

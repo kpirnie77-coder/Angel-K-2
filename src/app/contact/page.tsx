@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: Props) {
         <a href={`mailto:${contact}?subject=${encodeURIComponent(subject)}`}>{contact}</a>
         {listing ? " (the listing name is filled in for you)" : ""}.
       </p>
-      {/* TODO(PHASE-3): on-site contact form with spam protection, stored and routed by topic. */}
+      {/* TODO(PHASE-5): on-site contact form with spam protection, stored and routed by topic. */}
       <p>To remove your own listing, use the &ldquo;Remove this listing&rdquo; link on the listing page.</p>
     </StaticPage>
   );
