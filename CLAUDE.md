@@ -1,0 +1,248 @@
+# IdahoLegal.org — project guide
+
+Production legal directory for Idaho. The full product spec is at the bottom of this file and is
+the source of truth. Read "Decisions" first: they settle questions the spec leaves open.
+
+## Decisions (from the owner, December 2026)
+
+1. **Dynamic directory**: all listings, hubs and counts come from Postgres at request time (ISR where noted).
+2. **Admin dashboard must be clean and easy to use**: one sidebar, plain-language labels, every
+   action confirmed with a visible status message.
+3. **Accessibility is a hard requirement**: WCAG 2.2 AA, with particular care for blind and
+   low-vision users (screen readers, zoom, contrast, keyboard). Run `scripts/a11y-audit.cjs` before
+   merging UI changes; it must report zero violations in both themes.
+4. **Appendices A, B and D did not exist**, so they were drafted. See `docs/APPENDICES.md`; data lives in `src/data/`.
+5. **Hide all ratings** until the official Google Places and Yelp imports are built
+   (`SHOW_THIRD_PARTY_RATINGS=false`). CSV rating columns are ignored.
+6. **Non-legal rows stay unpublished**: the 25 non-legal rows in the seed CSV import with status
+   `UNPUBLISHED` (via `is_legal=false` or no matching legal category).
+7. **Never fabricate data**: no example or demo listings are committed. Seed listings come only
+   from the owner's CSV (`data/seed/listings.csv`, git-ignored).
+8. Build proceeds phase by phase; each phase is committed separately.
+
+## Commands
+
+```bash
+npm run dev              # local dev server
+npm run build            # prisma generate + next build (needs DATABASE_URL)
+npm run typecheck && npm run lint && npm test
+npx prisma migrate deploy && npm run db:seed   # schema + Appendix A/B data (+ CSV if present)
+npm run stripe:setup     # Phase 2: create Stripe product/prices (test mode)
+NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [adminSessionToken]
+```
+
+## Conventions
+
+- Next.js 15 App Router, RSC by default; client components only for interactivity.
+- `params` and `searchParams` are Promises (Next 15). Await them.
+- Server actions must call `requireRole()` themselves; layouts alone are not access control.
+- Forms: use `Field` from `components/ui/field.tsx` (label, hint and error wired with
+  `aria-describedby`). Echo submitted values back on error, because React 19 resets forms after actions.
+- Never add a route outside the URL contract in spec §4. Slug changes must create a `Redirect` row.
+- Programmatic pages with fewer than 3 published listings: `noindex, follow`, and left out of sitemaps (`INDEX_THRESHOLD`).
+- Mark deferred work `// TODO(PHASE-N): …`.
+- Prisma: the `searchVector` column is maintained by a trigger (see the `*_search` migration).
+  After changing `schema.prisma`, generate the migration with `prisma migrate diff` and check for drift.
+- TypeScript is pinned to 5.x; Next 15 doesn't support TS 6's side-effect import checks.
+
+---
+
+# MASTER BUILD SPEC
+
+You are a senior full-stack engineer and technical SEO architect. Build a production-grade legal
+directory website for the state of Idaho at **idaholegal.org**. Work incrementally, commit in logical
+phases, and do not stub out functionality without clearly marking it `// TODO(PHASE-X)`.
+
+## 1. Product definition
+
+A statewide directory of Idaho law firms, solo attorneys, and legal-adjacent service providers. Every
+entity is organized two ways: **by location** (region → county → city → neighborhood/zip) and **by
+category** (practice area or service type). The site must be fast, crawlable, ad-monetizable, and
+self-populating from public and licensed data sources.
+
+Three revenue/content engines:
+1. **Featured listings**: self-serve $50/month Stripe subscriptions that pin an entity to the top of its category/location page.
+2. **Display advertising**: Google Ad Manager / AdSense units placed in defined slots, optimized for viewability and Core Web Vitals.
+3. **Automated editorial**: a twice-weekly, Idaho-specific legal blog (news, legislation, best practices) that drives organic traffic into directory pages.
+
+## 2. Non-negotiable constraints
+
+- **Never fabricate a listing, review, rating, attorney credential, or bar number.** Everything rendered must trace to a stored source record with `source_name`, `source_url`, and `retrieved_at`.
+- **Never copy content wholesale from another directory.** Store only factual fields (name, address, phone, website, practice areas, hours) plus a canonical attribution link. Reviews from third parties are shown as aggregated summaries with required attribution and a link to the source, never rehosted as if first-party.
+- **Respect robots.txt and Terms of Service.** Prefer official APIs and public records. If a source forbids automated collection, fall back to link-out + claim flow, not scraping.
+- **Attorneys are not "endorsed."** Every attorney/firm profile carries a neutral disclaimer and a "This is a directory listing, not a referral or recommendation" statement.
+- **Accessibility:** WCAG 2.2 AA.
+- **Performance budget:** LCP < 2.0s on 4G mobile, CLS < 0.05, INP < 200ms, JS bundle for a directory page < 180KB gzipped.
+
+## 3. Tech stack
+
+Next.js 15 (App Router, RSC, TypeScript, `output: standalone`) · Tailwind CSS + shadcn/ui-style
+components, tokens in `globals.css`, light default + optional dark · PostgreSQL 16 + Prisma with
+checked-in migrations · Search: Postgres `tsvector` + `pg_trgm` behind a `SearchProvider` interface
+(Typesense/Meilisearch later) · Auth.js (magic link + Google), roles `visitor`, `owner`, `editor`,
+`admin` · Stripe Checkout (subscription), Customer Portal, webhooks; no custom card handling ·
+Cloudflare R2 + `next/image` custom loader, AVIF/WebP · Resend + React Email · Vercel Cron (+ worker
+for long jobs) · GA4 + Vercel Analytics + Search Console API · Vercel hosting, Cloudflare DNS,
+`www` → apex 301, force HTTPS.
+
+## 4. Information architecture & URL contract (locked; do not invent parallel routes)
+
+```
+/                                   Home: search hero, top cities, top practice areas, featured rail
+/search?q=&loc=&cat=                Unified search results
+/lawyers                            Statewide attorney index (paginated, filterable)
+/law-firms                          Statewide firm index
+/legal-services                     Non-attorney services index
+/lawyers/[state-region]             Region hub (e.g. /lawyers/northern-idaho)
+/lawyers/[county]-county            County hub (e.g. /lawyers/ada-county)
+/lawyers/[city]                     City hub (e.g. /lawyers/boise)
+/[practice-area]                    Statewide practice-area hub (e.g. /personal-injury)
+/[practice-area]/[city]             Practice area × city
+/[practice-area]/[county]-county    Practice area × county
+/listing/[slug]                     Entity profile (attorney, firm, or service)
+/claim/[listingId]                  Claim/verify a listing
+/advertise                          Featured listing sales page ($50/mo)
+/advertise/checkout/success         Post-checkout
+/dashboard                          Owner dashboard (manage listing, billing, leads)
+/blog  /blog/[category]  /blog/[slug]
+/about /contact /privacy /terms /accessibility /disclaimer /editorial-policy /sitemap
+```
+
+Canonicalization: one canonical URL per entity (city-scoped). Firm and attorney pages are distinct
+entities with an `affiliation` link. Cross-city duplicates resolve to the primary office city.
+**Indexation guardrail:** any programmatic page with fewer than **3** published listings renders
+`noindex, follow` and is excluded from sitemaps. Never index empty city pages.
+
+## 5. Data model
+
+Implemented in `prisma/schema.prisma`: Region, Organization, Attorney, Category, OrganizationCategory,
+SourceRecord, Review, Lead, FeaturedSlot, Subscription, BlogPost, BlogTopic, IngestJob, AuditLog,
+plus supporting tables (User/Account/Session/VerificationToken, StripeEvent, FeaturedWaitlist,
+ExternalProfile, Suppression, Redirect, ClaimRequest, RemovalRequest). Required indexes:
+`Organization(city, status)`, `(county, status)`, `(featuredTier, featuredUntil)`, `searchVector`
+(GIN), `Attorney(barNumber)`, `Review(organizationId, source)`.
+
+## 6. Ingestion & enrichment pipeline
+
+Shared `SourceAdapter` interface (`src/lib/import/types.ts`): `name`, `license`
+("public-record" | "official-api" | "licensed-feed" | "link-only"), `fetch`, `normalize`, `rateLimit`.
+
+Adapter priority: (1) Manual/CSV admin import with column mapping, diff preview and commit;
+(2) Idaho State Bar roster (isb.idaho.gov) for name, bar number, admission date and status only,
+re-verified monthly, every profile linked back; (3) firm websites (practice areas, bios, hours, logo
+via og:image / largest image / favicon), respecting robots.txt, 90-day cache, exact source URL stored;
+(4) Google Places API (address, coordinates, phone, hours, website, up to 5 photos; Google attribution;
+no caching beyond the licensed window; no Google reviews stored, only rating/count with attribution
+or the official widget); (5) Yelp Fusion (match, rating, count, one excerpt, mandatory branding and
+link-back); (6) BBB / Avvo / Justia / Martindale / Lawyer Legion / FindLaw as **link-only**
+("See profile on Avvo"), with no content ingestion; (7) open data: Idaho SOS business entities,
+Idaho courts county courthouse directory, ISB Lawyer Referral Service participants.
+
+Normalization: phone → E.164, displayed `(208) 555-0100`; USPS address, geocode, county and region
+from Appendix A; names title-cased with suffixes preserved (LLP, PLLC, PA, PC, Chtd.); practice areas
+→ Appendix B via synonyms; websites stripped of UTMs, redirects resolved, final URL + logo captured.
+
+Dedupe (before scaling volume): block on normalized phone OR normalized name+city; score = exact
+phone 0.5 + name trigram 0.3 + same postal code 0.1 + website domain 0.1; ≥ 0.85 auto-merge into
+`DUPLICATE` with `mergedIntoId`; 0.65–0.85 to the admin review queue; merges reversible and audited.
+
+Images: prefer the firm's own logo; reject < 200×200, animated GIFs and watermarked stock; deterministic
+initials avatar fallback (never stock courthouse photos on attorney profiles); originals in R2, served
+at 96/192/384 with explicit width/height and lazy loading below the fold; store `imageSourceUrl` and
+`imageLicenseNote`.
+
+Claim & opt-out (required): every listing shows "Claim this listing" and "Remove this listing".
+Claim → email verification → optional bar-number match → owner dashboard. Removal → immediately
+`UNPUBLISHED` → 14-day grace → permanent delete including derived data; honored without argument;
+suppression table prevents re-import.
+
+## 7. Featured listings (Stripe)
+
+Offer: "Featured Listing — $50/month, cancel anytime." `scripts/setup-stripe.ts` creates product
+"Featured Listing — IdahoLegal.org" and monthly price (5000 USD cents); optional $500/year price behind a flag.
+Flow: `/advertise` pricing card → claim existing or create listing → `POST /api/checkout`
+(subscription mode, customer_email, metadata {organizationId, slotScope} mirrored to
+subscription_data, allow_promotion_codes, success/cancel URLs). Webhook `/api/stripe/webhook`
+(signature-verified, idempotent by event id): `checkout.session.completed` → attach IDs, FEATURED;
+`customer.subscription.updated` → sync status/period end, `past_due` keeps featured 7 days then
+downgrades, `canceled`/`unpaid` → NONE; `customer.subscription.deleted` → release slot;
+`invoice.payment_failed` → dunning email with Portal link. `POST /api/portal` → Billing Portal.
+Slots: **3 per page scope** (state, city, county, practice area, practice area × city). Purchase takes
+the next free position; if full, buyer joins a waitlist and is charged only when a slot opens (or buys
+statewide). Featured cards render above organic results in a box labeled **"Featured"**, links
+`rel="sponsored"`, FTC disclosure, never disguised as organic. Round-robin rotation by impressions.
+Prorated refund if a slot is unavailable > 48 h in a period. Pricing page states the recurring charge,
+cancel-anytime, and what featured does not include (no lead guarantee, exclusivity or endorsement).
+
+## 8. Display advertising
+
+Ad components with reserved dimensions (zero CLS): `LeaderboardTop` (970×90 / 728×90 / 320×100),
+`InArticle` (336×280), `SidebarSticky` (300×600, desktop ≥ 1200px only), `FooterLeaderboard`. No ads
+above the H1 on mobile; ads never outnumber content. No ads on checkout, dashboard, claim, privacy/terms
+or pages with < 3 listings. Lazy-load after LCP via IntersectionObserver; scripts `afterInteractive`.
+`public/ads.txt`. Consent Mode v2 with a CMP (EEA/UK default denied). `/privacy` discloses cookies,
+Google, the DoubleClick cookie and links to adssettings.google.com. `AdSlot` renders null unless
+`NEXT_PUBLIC_ADS_ENABLED === "true"`. Message-matched Google Ads landing pages for `/advertise`,
+`/personal-injury/boise`, `/dui-defense/idaho-falls` with one CTA, header phone number and gtag
+events `lead_submit`, `call_click`, `featured_purchase`.
+
+## 9. Automated blog (twice weekly)
+
+Tuesday and Friday 6:00 a.m. Mountain: cron `0 13 * * 2,5` (UTC). Categories: In the News; Legislation
+& Rule Changes; Idaho Case Law; Best Practices; Know Your Rights; County & Local Guides; Firm Operations
+& Marketing. Pipeline `/api/cron/blog-pipeline`: topic queue (QUEUED by priority, else candidates from
+Idaho Legislature RSS, Idaho Supreme Court opinions, ISB announcements, Google News queries, seasonal
+angles) → research 4–8 sources from whitelisted domains (legislature.idaho.gov, isc.idaho.gov,
+isb.idaho.gov, idaho.gov, law.justia.com, courtlistener.com, reputable local news), all URLs recorded →
+draft 900–1,400 words of MDX with frontmatter (Idaho-specific citations; hook → what changed → who it
+affects → practical steps → when to talk to an attorney → sources; 2–3 internal directory links; Sources
+list; Appendix D disclaimer; `aiAssisted: true`) → **review gate** (`IN_REVIEW`, admin email with
+Approve/Edit/Reject; nothing publishes unreviewed; attorney reviewer credited) → publish (publishedAt,
+OG image, IndexNow + Google Indexing API, sitemap-blog, newsletter). Editorial rules for the model:
+no specific legal advice; never state a statute's effect without quoting/closely paraphrasing it; never
+invent case names, dockets or bill numbers; disclose AI assistance; attorney reviewer required for
+Legislation & Rule Changes and Idaho Case Law.
+
+## 10. SEO
+
+JSON-LD on every template: LegalService + Attorney (worksFor, areaServed, address, telephone,
+priceRange, sameAs); BreadcrumbList; WebSite + SearchAction; Organization sitewide; Article + author +
+reviewedBy on posts; FAQPage only where a real FAQ is visible; LocalBusiness on city hubs; **no
+AggregateRating for third-party ratings**. Unique titles (`{Practice Area} Lawyers in {City}, Idaho |
+IdahoLegal.org`), 150–160 char descriptions, OG/Twitter, robots per guardrail. Sitemaps:
+`sitemap-pages`, `sitemap-cities`, `sitemap-practice-areas`, `sitemap-listings` (5,000 per chunk),
+`sitemap-blog`; real `lastmod`. Internal links: listing → city + county + primary category; city hub →
+top 10 practice areas + adjacent cities; posts → 2–3 money pages. Thin-content control on city pages:
+60+ word city-specific intro, results, Courts & Courthouse block, local FAQ. `/llms.txt`. Redirect map;
+slug changes 301.
+
+## 11. Compliance & trust
+
+`/disclaimer` (directory, not a law firm or referral service, no legal advice, no attorney-client
+relationship, listings not endorsements). `/advertising-disclosure` (featured is paid; organic ranking
+not for sale). Idaho attorney advertising rules (IRPC 7.1, 7.2, 7.4): no unsubstantiated comparisons,
+no implied specialization unless certified, no outcome guarantees; paid content names a responsible
+lawyer/firm and office address (7.2(d)). Lead forms: explicit TCPA consent, double opt-in for
+marketing, unsubscribe in every send, no purchased lists. Reviews: first-party require email
+verification, published moderation policy, never edit substance, one owner response. `/privacy`
+"remove my information" path with a 30-day SLA.
+
+## 12. Admin console (`/admin`, role-gated)
+
+Tabs: Dashboard (KPIs), Listings (bulk edit, merge, publish), Claims queue, Imports (run adapter,
+view diff, rollback), Reviews moderation, Leads inbox (CSV export), Subscriptions (Stripe mirror),
+Blog (queue, review gate), Redirects, Settings. KPIs: published listings, claimed %, featured MRR,
+active subscriptions, leads last 7 days, organic sessions, indexed pages, blog posts this month.
+
+## 13. Phases & acceptance
+
+1. **Foundation**: deployed app, migrated schema, seed (~200 real Boise / Idaho Falls / Coeur d'Alene entities from CSV), city + practice-area templates, listing template, search, sitemaps, JSON-LD, disclaimers.
+2. **Money**: Stripe products, Checkout + Portal + webhooks in test mode, featured slots render, `/advertise`, owner dashboard with billing.
+3. **Data engine**: admin CSV importer, ISB verification adapter, firm-website enrichment, Google Places + Yelp behind flags, dedupe + merge UI, claim/opt-out flows.
+4. **Content engine**: blog models, MDX, topic queue, generation job, review gate, cron, newsletter hook.
+5. **Monetization & polish**: ad slots, consent mode, ads.txt, GA4 events, Lighthouse ≥ 95, accessibility audit, 404/500, redirects.
+
+**Definition of done:** Lighthouse mobile ≥ 90 performance / 100 accessibility / 100 SEO on `/`, a city
+page, a listing page and a blog post. A Stripe test-mode purchase creates a live featured slot that
+renders above organic results on the correct page and reverts on cancellation. A blog draft appears
+in review, is approved, publishes and lands in the sitemap.

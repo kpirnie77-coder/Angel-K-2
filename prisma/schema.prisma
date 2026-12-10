@@ -1,0 +1,588 @@
+// IdahoLegal.org data model.
+// Every rendered fact must trace to a SourceRecord (sourceName, sourceUrl, retrievedAt).
+// Full-text search (searchVector + trigger) and extensions are created in raw SQL
+// inside the migrations; see prisma/migrations/*_search/migration.sql.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────── Enums ─────────────────────────
+
+enum RegionType {
+  REGION
+  COUNTY
+  CITY
+  ZIP
+}
+
+enum EntityType {
+  FIRM
+  SOLO
+  SERVICE
+  COURT
+  GOV
+  NONPROFIT
+}
+
+enum ListingStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  DUPLICATE
+  CLOSED
+}
+
+enum FeaturedTier {
+  NONE
+  FEATURED
+}
+
+enum BarStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  UNKNOWN
+}
+
+enum CategoryKind {
+  PRACTICE_AREA
+  SERVICE_TYPE
+  LEGAL_TOPIC
+}
+
+enum SourceType {
+  API
+  PUBLIC_RECORD
+  MANUAL
+  USER_SUBMITTED
+  FIRM_WEBSITE
+}
+
+enum ReviewSource {
+  FIRST_PARTY
+  GOOGLE
+  YELP
+  AVVO
+  FACEBOOK
+  BBB
+}
+
+enum ModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SlotScopeType {
+  STATE
+  CITY
+  COUNTY
+  CATEGORY
+  CATEGORY_CITY
+  CATEGORY_COUNTY
+}
+
+enum BlogStatus {
+  DRAFT
+  IN_REVIEW
+  SCHEDULED
+  PUBLISHED
+  REJECTED
+}
+
+enum TopicStatus {
+  QUEUED
+  IN_PROGRESS
+  USED
+  DISCARDED
+}
+
+enum JobStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+  ROLLED_BACK
+}
+
+enum Role {
+  VISITOR
+  OWNER
+  EDITOR
+  ADMIN
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+// ───────────────────────── Geography ─────────────────────────
+
+model Region {
+  id               String         @id @default(cuid())
+  name             String
+  slug             String         @unique
+  type             RegionType
+  parentId         String?
+  parent           Region?        @relation("RegionTree", fields: [parentId], references: [id])
+  children         Region[]       @relation("RegionTree")
+  judicialDistrict Int?
+  countySeat       String? // county rows only
+  latitude         Float?
+  longitude        Float?
+  population       Int?
+  metaTitle        String?
+  metaDescription  String?
+  organizations    Organization[]
+
+  @@index([type])
+  @@index([parentId])
+}
+
+// ───────────────────────── Directory entities ─────────────────────────
+
+model Organization {
+  id                     String                   @id @default(cuid())
+  slug                   String                   @unique
+  name                   String
+  legalName              String?
+  entityType             EntityType
+  description            String?
+  website                String?
+  phone                  String? // E.164
+  email                  String?
+  logoUrl                String?
+  imageSourceUrl         String?
+  imageLicenseNote       String?
+  photoUrls              String[]
+  addressLine1           String?
+  addressLine2           String?
+  city                   String
+  county                 String
+  state                  String                   @default("ID")
+  postalCode             String?
+  latitude               Float?
+  longitude              Float?
+  regionId               String?
+  region                 Region?                  @relation(fields: [regionId], references: [id])
+  hours                  Json?
+  languages              String[]
+  yearsInBusiness        Int?
+  isClaimed              Boolean                  @default(false)
+  claimedByUserId        String?
+  claimedBy              User?                    @relation("ClaimedListings", fields: [claimedByUserId], references: [id])
+  isVerified             Boolean                  @default(false)
+  verifiedAt             DateTime?
+  status                 ListingStatus            @default(DRAFT)
+  statusReason           String?
+  mergedIntoId           String?
+  featuredTier           FeaturedTier             @default(NONE)
+  featuredUntil          DateTime?
+  stripeCustomerId       String?
+  stripeSubscriptionId   String?
+  // Third-party aggregates. Only written by official API adapters (Phase 3) and only
+  // rendered when SHOW_THIRD_PARTY_RATINGS=true. Never emitted as AggregateRating JSON-LD.
+  aggregatedRating       Float?
+  aggregatedReviewCount  Int?
+  aggregatedRatingSource String?
+  // Maintained by a trigger (see the *_search migration). Weighted: name A, city/county B, description C.
+  searchVector           Unsupported("tsvector")?
+  seoTitle               String?
+  seoDescription         String?
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+
+  categories       OrganizationCategory[]
+  attorneys        Attorney[]
+  sourceRecords    SourceRecord[]
+  reviews          Review[]
+  leads            Lead[]
+  featuredSlots    FeaturedSlot[]
+  subscriptions    Subscription[]
+  externalProfiles ExternalProfile[]
+  claimRequests    ClaimRequest[]
+  removalRequests  RemovalRequest[]
+  waitlist         FeaturedWaitlist[]
+
+  @@index([city, status])
+  @@index([county, status])
+  @@index([featuredTier, featuredUntil])
+  @@index([status])
+  @@index([searchVector], type: Gin)
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Organization_name_trgm_idx")
+}
+
+model Attorney {
+  id                String         @id @default(cuid())
+  slug              String         @unique
+  fullName          String
+  firstName         String?
+  lastName          String?
+  credentials       String[]
+  barNumber         String?
+  barStatus         BarStatus      @default(UNKNOWN)
+  barAdmissionYear  Int?
+  title             String?
+  bio               String?
+  headshotUrl       String?
+  email             String?
+  phone             String?
+  website           String?
+  organizationId    String?
+  organization      Organization?  @relation(fields: [organizationId], references: [id])
+  isPrimaryContact  Boolean        @default(false)
+  licenseVerifiedAt DateTime?
+  licenseSourceUrl  String?
+  status            ListingStatus  @default(DRAFT)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  sourceRecords     SourceRecord[]
+
+  @@index([barNumber])
+  @@index([organizationId])
+  @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "Attorney_fullName_trgm_idx")
+}
+
+model Category {
+  id             String                 @id @default(cuid())
+  name           String
+  slug           String                 @unique
+  kind           CategoryKind
+  parentId       String?
+  parent         Category?              @relation("CategoryTree", fields: [parentId], references: [id])
+  children       Category[]             @relation("CategoryTree")
+  description    String?
+  icon           String?
+  synonyms       String[]
+  seoTitle       String?
+  seoDescription String?
+  sortOrder      Int                    @default(0)
+  organizations  OrganizationCategory[]
+  blogPosts      BlogPost[]
+
+  @@index([kind, sortOrder])
+}
+
+model OrganizationCategory {
+  organizationId String
+  categoryId     String
+  isPrimary      Boolean      @default(false)
+  confidence     Float        @default(1)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category       Category     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, categoryId])
+  @@index([categoryId])
+}
+
+model SourceRecord {
+  id             String        @id @default(cuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  attorneyId     String?
+  attorney       Attorney?     @relation(fields: [attorneyId], references: [id], onDelete: Cascade)
+  sourceName     String
+  sourceType     SourceType
+  sourceId       String?
+  sourceUrl      String
+  payload        Json
+  retrievedAt    DateTime
+  licenseNotes   String?
+  ttlDays        Int?
+
+  @@index([organizationId])
+  @@index([attorneyId])
+  @@index([sourceName, sourceId])
+}
+
+/// "This entity also appears at {url}" — link-only sources (Avvo, Justia, BBB …). No content ingestion.
+model ExternalProfile {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sourceName     String
+  url            String
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, sourceName])
+}
+
+model Review {
+  id                String           @id @default(cuid())
+  organizationId    String
+  organization      Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  source            ReviewSource
+  sourceReviewId    String?
+  sourceUrl         String?
+  authorDisplayName String
+  rating            Int
+  body              String?
+  publishedAt       DateTime
+  isVerifiedAuthor  Boolean          @default(false)
+  moderationStatus  ModerationStatus @default(PENDING)
+  moderationNotes   String?
+  ownerResponse     String?
+
+  @@index([organizationId, source])
+}
+
+model Lead {
+  id               String       @id @default(cuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name             String
+  email            String
+  phone            String?
+  message          String
+  practiceArea     String?
+  county           String?
+  consentToContact Boolean
+  sourcePage       String?
+  createdAt        DateTime     @default(now())
+  forwardedAt      DateTime?
+  ipHash           String?
+
+  @@index([organizationId, createdAt])
+}
+
+// ───────────────────────── Monetization ─────────────────────────
+
+model FeaturedSlot {
+  id             String        @id @default(cuid())
+  scopeType      SlotScopeType
+  scopeId        String // "idaho" | region slug | category slug | "<category>:<location>"
+  position       Int
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  impressions    Int           @default(0)
+  startsAt       DateTime
+  endsAt         DateTime?
+
+  @@unique([scopeType, scopeId, position, startsAt])
+  @@index([scopeType, scopeId, endsAt])
+}
+
+model FeaturedWaitlist {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  scopeType      SlotScopeType
+  scopeId        String
+  email          String
+  createdAt      DateTime      @default(now())
+  notifiedAt     DateTime?
+
+  @@unique([organizationId, scopeType, scopeId])
+  @@index([scopeType, scopeId, createdAt])
+}
+
+model Subscription {
+  id                   String         @id @default(cuid())
+  organizationId       String
+  organization         Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  stripeSubscriptionId String         @unique
+  stripeCustomerId     String
+  stripePriceId        String
+  status               String
+  scopeType            SlotScopeType  @default(STATE)
+  scopeId              String         @default("idaho")
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean        @default(false)
+  pastDueSince         DateTime?
+  monthlyAmountCents   Int
+  createdAt            DateTime       @default(now())
+  canceledAt           DateTime?
+  slots                FeaturedSlot[]
+
+  @@index([organizationId])
+  @@index([status])
+}
+
+/// Idempotency ledger for Stripe webhooks.
+model StripeEvent {
+  id          String   @id // Stripe event id
+  type        String
+  processedAt DateTime @default(now())
+}
+
+// ───────────────────────── Editorial ─────────────────────────
+
+model BlogPost {
+  id                String     @id @default(cuid())
+  slug              String     @unique
+  title             String
+  dek               String?
+  bodyMdx           String
+  heroImageUrl      String?
+  categoryId        String?
+  category          Category?  @relation(fields: [categoryId], references: [id])
+  authorName        String
+  reviewerName      String?
+  publishedAt       DateTime?
+  updatedAt         DateTime   @updatedAt
+  createdAt         DateTime   @default(now())
+  status            BlogStatus @default(DRAFT)
+  aiAssisted        Boolean    @default(false)
+  sourceCitations   Json?
+  seoTitle          String?
+  seoDescription    String?
+  readingTimeMin    Int?
+  relatedListingIds String[]
+
+  @@index([status, publishedAt])
+}
+
+model BlogTopic {
+  id            String      @id @default(cuid())
+  title         String
+  angle         String?
+  targetKeyword String?
+  category      String?
+  priority      Int         @default(0)
+  status        TopicStatus @default(QUEUED)
+  scheduledFor  DateTime?
+  notes         String?
+  createdAt     DateTime    @default(now())
+
+  @@index([status, priority])
+}
+
+// ───────────────────────── Operations ─────────────────────────
+
+model IngestJob {
+  id             String    @id @default(cuid())
+  sourceName     String
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+  status         JobStatus @default(RUNNING)
+  recordsSeen    Int       @default(0)
+  recordsCreated Int       @default(0)
+  recordsUpdated Int       @default(0)
+  recordsSkipped Int       @default(0)
+  errors         Json?
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+/// Imports must never re-add an entity that asked to be removed.
+model Suppression {
+  id              String   @id @default(cuid())
+  normalizedPhone String?
+  domain          String?
+  nameCityKey     String?
+  reason          String
+  createdAt       DateTime @default(now())
+
+  @@index([normalizedPhone])
+  @@index([domain])
+  @@index([nameCityKey])
+}
+
+model Redirect {
+  id         String   @id @default(cuid())
+  fromPath   String   @unique
+  toPath     String
+  statusCode Int      @default(301)
+  createdAt  DateTime @default(now())
+}
+
+model ClaimRequest {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  barNumber      String?
+  roleAtFirm     String?
+  note           String?
+  status         RequestStatus @default(PENDING)
+  createdAt      DateTime      @default(now())
+  decidedAt      DateTime?
+
+  @@index([status, createdAt])
+}
+
+model RemovalRequest {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requesterName  String
+  requesterEmail String
+  reason         String?
+  status         RequestStatus @default(PENDING)
+  purgeAfter     DateTime
+  createdAt      DateTime      @default(now())
+
+  @@index([status, purgeAfter])
+}
+
+// ───────────────────────── Auth.js ─────────────────────────
+
+model User {
+  id              String         @id @default(cuid())
+  name            String?
+  email           String?        @unique
+  emailVerified   DateTime?
+  image           String?
+  role            Role           @default(VISITOR)
+  createdAt       DateTime       @default(now())
+  accounts        Account[]
+  sessions        Session[]
+  claimedListings Organization[] @relation("ClaimedListings")
+  claimRequests   ClaimRequest[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}

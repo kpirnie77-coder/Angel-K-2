@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Every text/background pair below is checked for WCAG 2.2 AA:
+ * body text ≥ 4.5:1, large text and UI boundaries (form borders, focus ring) ≥ 3:1.
+ */
+:root {
+  --background: #ffffff;
+  --foreground: #172033;      /* 16.3:1 */
+  --surface: #f5f7fa;
+  --muted-foreground: #4a5466; /* 7.6:1 on background, 7.1:1 on surface */
+  --border: #d7dce3;          /* decorative dividers only */
+  --input-border: #6b7280;    /* 4.8:1 — form controls need ≥ 3:1 (SC 1.4.11) */
+  --primary: #1d3f99;         /* 9.5:1; links and primary buttons */
+  --primary-foreground: #ffffff;
+  --primary-hover: #15306f;
+  --ring: #1d3f99;
+  --featured-bg: #fff7e0;
+  --featured-border: #a35c00; /* 4.8:1 */
+  --featured-foreground: #6b3b00;
+  --danger: #a4161a;          /* 7.8:1 */
+  --success: #146c2e;         /* 6.5:1 */
+}
+
+.dark {
+  --background: #0e131b;
+  --foreground: #e8ecf2;      /* 15.7:1 */
+  --surface: #161d28;
+  --muted-foreground: #a9b3c2; /* 8.8:1 */
+  --border: #2b3544;
+  --input-border: #8892a2;    /* 5.9:1 */
+  --primary: #9cc0ff;         /* 10.1:1 */
+  --primary-foreground: #0e131b;
+  --primary-hover: #c2d8ff;
+  --ring: #9cc0ff;
+  --featured-bg: #2a2111;
+  --featured-border: #e0a040;
+  --featured-foreground: #ffd99a;
+  --danger: #ff9b9b;
+  --success: #7fd99a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input-border: var(--input-border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-ring: var(--ring);
+  --color-featured-bg: var(--featured-bg);
+  --color-featured-border: var(--featured-border);
+  --color-featured-foreground: var(--featured-foreground);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  color-scheme: light;
+  scroll-padding-top: 1rem;
+  -webkit-text-size-adjust: 100%;
+}
+html.dark { color-scheme: dark; }
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+/* Visible focus for every interactive element (SC 2.4.7 / 2.4.13). */
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Links inside prose are underlined so color is never the only cue (SC 1.4.1). */
+.prose-link a, a.link {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose-link a:hover, a.link:hover { text-decoration-thickness: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .featured-block { border: 2px solid CanvasText; }
+}

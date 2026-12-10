@@ -1,0 +1,124 @@
+import { prisma } from "@/lib/db";
+import { INDEX_THRESHOLD } from "@/lib/flags";
+import { slugify } from "@/lib/normalize";
+import { siteUrl } from "@/lib/utils";
+
+export type SitemapEntry = { loc: string; lastmod?: Date };
+export const LISTINGS_PER_SITEMAP = 5000;
+const STATIC_LASTMOD = new Date("2026-12-10");
+
+export function urlset(entries: SitemapEntry[]) {
+  const body = entries
+    .map((e) => `<url><loc>${escapeXml(e.loc)}</loc>${e.lastmod ? `<lastmod>${e.lastmod.toISOString()}</lastmod>` : ""}</url>`)
+    .join("");
+  return xml(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>`);
+}
+
+export function sitemapIndex(entries: SitemapEntry[]) {
+  const body = entries.map((e) => `<sitemap><loc>${escapeXml(e.loc)}</loc>${e.lastmod ? `<lastmod>${e.lastmod.toISOString()}</lastmod>` : ""}</sitemap>`).join("");
+  return xml(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</sitemapindex>`);
+}
+
+function xml(s: string) {
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>${s}`, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+}
+
+function escapeXml(s: string) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+const max = (a?: Date, b?: Date) => (!a ? b : !b ? a : a > b ? a : b);
+
+type Bucket = { count: number; lastmod?: Date };
+function bump(map: Map<string, Bucket>, key: string, d: Date) {
+  const b = map.get(key) ?? { count: 0 };
+  b.count++;
+  b.lastmod = max(b.lastmod, d);
+  map.set(key, b);
+}
+
+export function staticPages(): SitemapEntry[] {
+  return ["/", "/lawyers", "/law-firms", "/legal-services", "/advertise", "/about", "/contact", "/privacy", "/terms", "/accessibility", "/disclaimer", "/editorial-policy", "/advertising-disclosure", "/sitemap"].map((p) => ({ loc: siteUrl(p), lastmod: STATIC_LASTMOD }));
+}
+
+/** Region / county / city hubs under /lawyers that meet the index threshold. */
+export async function locationHubs(): Promise<SitemapEntry[]> {
+  const orgs = await prisma.organization.findMany({ where: { status: "PUBLISHED", entityType: { in: ["FIRM", "SOLO"] } }, select: { city: true, county: true, updatedAt: true } });
+  const regions = await prisma.region.findMany({ where: { type: { in: ["REGION", "COUNTY", "CITY"] } }, select: { slug: true, name: true, type: true, parent: { select: { slug: true } } } });
+  const buckets = new Map<string, Bucket>();
+  const countyRegion = new Map(regions.filter((r) => r.type === "COUNTY").map((r) => [r.name.replace(/ County$/, ""), r]));
+  const cityRegion = new Map(regions.filter((r) => r.type === "CITY").map((r) => [r.name, r]));
+  for (const o of orgs) {
+    const county = countyRegion.get(o.county);
+    if (county) {
+      bump(buckets, county.slug, o.updatedAt);
+      if (county.parent) bump(buckets, county.parent.slug, o.updatedAt);
+    }
+    const city = cityRegion.get(o.city);
+    if (city) bump(buckets, city.slug, o.updatedAt);
+  }
+  return [...buckets].filter(([, b]) => b.count >= INDEX_THRESHOLD).map(([slug, b]) => ({ loc: siteUrl(`/lawyers/${slug}`), lastmod: b.lastmod }));
+}
+
+/** Practice-area hubs: statewide, × city and × county, each only when ≥ threshold. */
+export async function practiceAreaHubs(): Promise<SitemapEntry[]> {
+  const [links, cats] = await Promise.all([
+    prisma.organizationCategory.findMany({ where: { organization: { status: "PUBLISHED" } }, select: { categoryId: true, organizationId: true, organization: { select: { city: true, county: true, updatedAt: true } } } }),
+    prisma.category.findMany({ where: { kind: { in: ["PRACTICE_AREA", "SERVICE_TYPE"] } }, select: { id: true, slug: true, parentId: true } }),
+  ]);
+  const cityRegions = new Set((await prisma.region.findMany({ where: { type: "CITY" }, select: { name: true } })).map((r) => r.name));
+  const byId = new Map(cats.map((c) => [c.id, c]));
+  const buckets = new Map<string, Bucket>();
+  const seen = new Set<string>();
+  for (const l of links) {
+    const cat = byId.get(l.categoryId);
+    if (!cat) continue;
+    const slugs = [cat.slug, ...(cat.parentId && byId.get(cat.parentId) ? [byId.get(cat.parentId)!.slug] : [])];
+    for (const s of slugs) {
+      const keys = [`/${s}`, `/${s}/${slugify(l.organization.county)}-county`, ...(cityRegions.has(l.organization.city) ? [`/${s}/${slugify(l.organization.city)}`] : [])];
+      for (const k of keys) {
+        const dedupe = `${k}|${l.organizationId}`;
+        if (seen.has(dedupe)) continue;
+        seen.add(dedupe);
+        bump(buckets, k, l.organization.updatedAt);
+      }
+    }
+  }
+  return [...buckets].filter(([, b]) => b.count >= INDEX_THRESHOLD).map(([path, b]) => ({ loc: siteUrl(path), lastmod: b.lastmod }));
+}
+
+export async function listingCount() {
+  const [orgs, attorneys] = await Promise.all([
+    prisma.organization.count({ where: { status: "PUBLISHED" } }),
+    prisma.attorney.count({ where: { status: "PUBLISHED", OR: [{ organizationId: null }, { organization: { status: "PUBLISHED" } }] } }),
+  ]);
+  return orgs + attorneys;
+}
+
+/** Listings chunk n (1-based): organizations first, then attorneys. */
+export async function listingChunk(n: number): Promise<SitemapEntry[]> {
+  const orgTotal = await prisma.organization.count({ where: { status: "PUBLISHED" } });
+  const start = (n - 1) * LISTINGS_PER_SITEMAP;
+  const out: SitemapEntry[] = [];
+  if (start < orgTotal) {
+    const orgs = await prisma.organization.findMany({ where: { status: "PUBLISHED" }, select: { slug: true, updatedAt: true }, orderBy: { createdAt: "asc" }, skip: start, take: LISTINGS_PER_SITEMAP });
+    out.push(...orgs.map((o) => ({ loc: siteUrl(`/listing/${o.slug}`), lastmod: o.updatedAt })));
+  }
+  const remaining = LISTINGS_PER_SITEMAP - out.length;
+  if (remaining > 0) {
+    const attorneys = await prisma.attorney.findMany({
+      where: { status: "PUBLISHED", OR: [{ organizationId: null }, { organization: { status: "PUBLISHED" } }] },
+      select: { slug: true, updatedAt: true },
+      orderBy: { createdAt: "asc" },
+      skip: Math.max(0, start - orgTotal),
+      take: remaining,
+    });
+    out.push(...attorneys.map((a) => ({ loc: siteUrl(`/listing/${a.slug}`), lastmod: a.updatedAt })));
+  }
+  return out;
+}
+
+export async function blogEntries(): Promise<SitemapEntry[]> {
+  const posts = await prisma.blogPost.findMany({ where: { status: "PUBLISHED", publishedAt: { lte: new Date() } }, select: { slug: true, updatedAt: true } });
+  return posts.map((p) => ({ loc: siteUrl(`/blog/${p.slug}`), lastmod: p.updatedAt }));
+}

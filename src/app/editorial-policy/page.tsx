@@ -1,0 +1,28 @@
+import { StaticPage } from "@/components/static-page";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({ title: "Editorial Policy", description: "How IdahoLegal.org sources listings, writes and reviews articles, uses AI tools, cites Idaho law and corrects mistakes.", path: "/editorial-policy" });
+
+export default function Page() {
+  return (
+    <StaticPage title="Editorial policy" path="/editorial-policy" updated="December 10, 2026">
+      <h2>Listings</h2>
+      <ul>
+        <li>Every fact on a listing traces to a stored source with a link and the date we retrieved it.</li>
+        <li>We never fabricate listings, ratings, reviews, credentials or bar numbers.</li>
+        <li>We respect websites&apos; robots.txt files and terms of service. Where a source does not allow automated collection, we only link to it.</li>
+        <li>Third-party ratings are shown only as summaries with attribution and a link to the source. Until our official integrations are live, we show none.</li>
+      </ul>
+      <h2>Articles</h2>
+      <ul>
+        <li>Articles are about Idaho law specifically and cite the Idaho Code section, court rule, case or bill they discuss.</li>
+        <li>We do not invent case names, docket numbers or bill numbers. If a claim can&apos;t be verified, we leave it out.</li>
+        <li>Drafts may be prepared with AI tools. We say so on every such article, and no article is published until a person has reviewed it.</li>
+        <li>Articles about legislation, rule changes or Idaho case law are reviewed by an Idaho-licensed attorney, who is credited by name.</li>
+        <li>Articles give general information, not legal advice, and point readers to an Idaho lawyer for advice about their situation.</li>
+      </ul>
+      <h2>Corrections</h2>
+      <p>If we get something wrong, contact us. We correct errors promptly and note significant corrections on the article.</p>
+    </StaticPage>
+  );
+}
