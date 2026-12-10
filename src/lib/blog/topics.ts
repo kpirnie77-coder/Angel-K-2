@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { configuredFeeds, SEASONAL_ANGLES } from "@/data/blog-sources";
+import { configuredFeeds, SEASONAL_ANGLES, type TopicFeed } from "@/data/blog-sources";
 import { politeFetch, type Fetcher } from "@/lib/enrich/http";
 
 /**
@@ -39,6 +39,9 @@ export function parseFeed(xml: string): FeedItem[] {
     .filter((i) => i.title && /^https:\/\//.test(i.url));
 }
 
+/** Whether a feed item may become a topic (the feed's `exclude` pattern drops non-topics). */
+export const keepItem = (feed: Pick<TopicFeed, "exclude">, title: string) => !feed.exclude?.test(title);
+
 function guessCategory(title: string, fallback: string) {
   if (/\b(bill|legislat|lawmaker|senate|house|statute|rule change|governor signs)/i.test(title)) return "legislation-rule-changes";
   if (/\b(v\.|court|opinion|ruling|appeal)/i.test(title)) return fallback === "in-the-news" ? "in-the-news" : "idaho-case-law";
@@ -64,7 +67,7 @@ export async function findTopics(db: PrismaClient, opts: { fetcher?: Fetcher; no
         continue;
       }
       const items = parseFeed(r.text)
-        .filter((i) => !i.published || i.published >= cutoff)
+        .filter((i) => (!i.published || i.published >= cutoff) && keepItem(feed, i.title))
         .slice(0, 10);
       for (const i of items) await add({ title: i.title, sourceUrl: i.url, sourceName: feed.name, category: guessCategory(i.title, feed.category) });
       result.feeds.push({ name: feed.name, status: `${items.length} recent item${items.length === 1 ? "" : "s"}` });

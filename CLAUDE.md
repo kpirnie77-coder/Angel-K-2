@@ -52,7 +52,7 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
   Posts render as Markdown via react-markdown (MDX-compatible text, never compiled or executed).
 - **Waiting on the owner:** Stripe test keys, Resend key, Google OAuth credentials, Google Places and Yelp
   API keys, Anthropic API key, Vercel and Neon/Supabase project. Confirm the Idaho State Bar's terms before any
-  automated roster use. Confirm whether the Legislature and ISB publish feeds (TODO in `data/blog-sources.ts`).
+  automated roster use.
 - **Google Indexing API is not used:** Google limits it to job-posting and livestream pages, so blog posts rely
   on sitemap-blog (real lastmod) and IndexNow instead.
 - **Phase 5 (done):** ad slots (`components/ads/ad-slot.tsx`, reserved sizes, load after `window.load` + IntersectionObserver,
@@ -117,9 +117,14 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
 - **Owner decisions (2026-12-10):** newsletter on at launch (`NEWSLETTER_ENABLED=true`, `MAILING_ADDRESS` = Strategic Angel,
   1795 W Broadway, Box 366, Idaho Falls, Idaho 83402; set in Vercel, documented in `.env.example` and `docs/DEPLOY.md`).
   Appendix D approved by an Idaho-licensed attorney (recorded in `docs/APPENDICES.md`; `/privacy` and `/terms` still need review).
-- **Still open (`TODO(POST-LAUNCH)`):** official Google/Yelp brand assets (from each provider, under their terms; their
-  sites are blocked in the build sandbox), checking `/feed/` on the Legislature and ISB sites (no feed found by search),
-  Census lat/lng (blocked hosts in the build sandbox).
+- **Brand assets and feeds (2026-12-10):** Google's official Google Maps logo (unmodified, from its attribution zip) is in
+  `public/brand/google-maps/` and used by `components/ratings-elsewhere.tsx` per Google's size, clear-space and label rules.
+  Topic feeds now include the Idaho State Bar (`isb.idaho.gov/feed/`) and Legislature (`legislature.idaho.gov/feed/`), each
+  with an `exclude` pattern (`keepItem`) so member events and meeting notices never become topics. The Idaho Supreme
+  Court has no feed (its opinions come through CourtListener).
+- **Still open (`TODO(POST-LAUNCH)`):** Yelp's official logo and star files (terms.yelp.com and s3-media0.fl.yelpcdn.com
+  aren't reachable from the build sandbox; Yelp ratings stay off via `YELP_ASSETS_READY` until they're added),
+  Census lat/lng (blocked hosts in the build sandbox), attorney review of `/privacy` and `/terms`.
 
 ## Commands
 

@@ -35,19 +35,38 @@ export const INTERNAL_LINKS = { min: 2, max: 3 };
  * RSS/Atom feeds the topic finder reads (politely: robots.txt, identified user
  * agent). Add more with BLOG_TOPIC_FEEDS="name|url|category,…". Google News is
  * deliberately not here: its terms don't allow automated collection.
- * Legislature and ISB (searched 2026-12-10): no official RSS/Atom feed turned up for
- * legislature.idaho.gov, and the ISB posts announcements on an HTML page
- * (isb.idaho.gov/archived-announcements/) with no feed found. Neither site could be
- * opened from the build sandbox to check for a WordPress /feed/ URL, so neither is
- * added here. The blog still cites both domains (SOURCE_DOMAINS) and the seasonal
- * angles cover the session calendar.
- * TODO(POST-LAUNCH): open https://legislature.idaho.gov/feed/ and https://isb.idaho.gov/feed/
- * in a browser; if either returns real announcements, add it here or via BLOG_TOPIC_FEEDS.
+ *
+ * `exclude` drops items that aren't public-interest topics. The pipeline drafts the
+ * newest suggestion on its own, so a bar social event must never become one.
+ *
+ * Checked 2026-12-10 (both sites' robots.txt allow /feed/):
+ * - Idaho State Bar (isb.idaho.gov/feed/): court-rule amendments, rules out for public
+ *   comment, court orders, plus member events and licensing notices (excluded).
+ * - Idaho Legislature (legislature.idaho.gov/feed/): in the interim it carries only
+ *   committee meeting notices with titles like "261118_uat_mtg_cancel-Meeting"
+ *   (excluded); anything else it posts becomes a suggestion.
+ * - Idaho Supreme Court (isc.idaho.gov): no feed (/feed/ is 404, none advertised).
+ *   Its opinions come in through CourtListener below.
  */
-export const TOPIC_FEEDS: { name: string; url: string; category: string }[] = [
+export type TopicFeed = { name: string; url: string; category: string; exclude?: RegExp };
+
+export const TOPIC_FEEDS: TopicFeed[] = [
   { name: "CourtListener: Idaho Supreme Court", url: "https://www.courtlistener.com/feed/court/idaho/", category: "idaho-case-law" },
   { name: "CourtListener: Idaho Court of Appeals", url: "https://www.courtlistener.com/feed/court/idahoctapp/", category: "idaho-case-law" },
   { name: "Idaho Capital Sun", url: "https://idahocapitalsun.com/feed/", category: "in-the-news" },
+  {
+    name: "Idaho State Bar announcements",
+    url: "https://isb.idaho.gov/feed/",
+    category: "legislation-rule-changes",
+    exclude:
+      /movie night|happy hour|social|reception|luncheon|banquet|celebrat|holiday|\bCLE\b|seminar|webinar|licens|dues|renewal|resolution results|\belects?\b|election|commissioner|vacanc|nominat|award|annual meeting|section meeting|volunteer/i,
+  },
+  {
+    name: "Idaho Legislature",
+    url: "https://legislature.idaho.gov/feed/",
+    category: "legislation-rule-changes",
+    exclude: /meeting$|_mtg_|^\d{6}_/i,
+  },
 ];
 
 /**
@@ -70,7 +89,7 @@ export const SEASONAL_ANGLES: Record<number, { title: string; category: string }
 };
 
 /** Extra feeds from the environment: "Name|https://…|category,Name|…". */
-export function configuredFeeds() {
+export function configuredFeeds(): TopicFeed[] {
   const extra = (process.env.BLOG_TOPIC_FEEDS ?? "")
     .split(",")
     .map((s) => s.split("|").map((x) => x.trim()))

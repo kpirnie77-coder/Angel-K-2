@@ -100,7 +100,7 @@ export function checkEnv(env: Env = process.env, production = env.NODE_ENV === "
     if (!v("RESEND_API_KEY")) err("RESEND_API_KEY", "The newsletter is switched on but email isn't set up (RESEND_API_KEY).");
     if (v("NEWSLETTER_WEBHOOK_URL")) warn("NEWSLETTER_WEBHOOK_URL", "Both the built-in newsletter and the newsletter webhook are on: subscribers of both lists get each article.");
   }
-  if (v("SHOW_THIRD_PARTY_RATINGS") === "true") warn("SHOW_THIRD_PARTY_RATINGS", "Third-party ratings are on: confirm the official Google and Yelp brand assets are in place.");
+  if (v("SHOW_THIRD_PARTY_RATINGS") === "true") warn("SHOW_THIRD_PARTY_RATINGS", "Third-party ratings are on. Google ratings show with the official Google Maps logo; Yelp ratings stay hidden until its official assets are added (YELP_ASSETS_READY in ratings-elsewhere.tsx).");
   return out;
 }
 

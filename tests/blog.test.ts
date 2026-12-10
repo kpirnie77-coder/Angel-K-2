@@ -4,7 +4,8 @@ import type { BetaMessage, BetaMessageStreamParams } from "@anthropic-ai/sdk/res
 import { prisma } from "@/lib/db";
 import { citationKeys, validateDraft, wordCount, type DraftInput } from "@/lib/blog/validate";
 import { generateDraft, type Streamer } from "@/lib/blog/generate";
-import { parseFeed, findTopics } from "@/lib/blog/topics";
+import { parseFeed, findTopics, keepItem } from "@/lib/blog/topics";
+import { TOPIC_FEEDS } from "@/data/blog-sources";
 import { runBlogPipeline } from "@/lib/blog/pipeline";
 import { approvePost, publishDue } from "@/lib/blog/posts";
 import { resetPoliteFetch } from "@/lib/enrich/http";
@@ -123,6 +124,30 @@ describe("topic feeds", () => {
     const atom = `<feed><entry><title>Lawmakers weigh bill</title><link href="https://idahocapitalsun.com/2027/01/05/bill/"/><updated>2027-01-05T10:00:00Z</updated></entry></feed>`;
     expect(parseFeed(rss)).toEqual([{ title: "Court rules on & water rights", url: "https://www.courtlistener.com/opinion/1/x/", published: new Date("2027-01-05T10:00:00Z") }]);
     expect(parseFeed(atom)[0].url).toBe("https://idahocapitalsun.com/2027/01/05/bill/");
+  });
+
+  it("keeps rule changes from the Bar and Legislature feeds and drops events and meeting notices", () => {
+    const feed = (host: string) => TOPIC_FEEDS.find((f) => f.url.includes(host))!;
+    const isb = feed("isb.idaho.gov");
+    const leg = feed("legislature.idaho.gov");
+    // Real titles from both feeds, December 2026.
+    for (const t of [
+      "Amendments to Idaho Rules for Small Claims Actions Rule 11",
+      "Rule for Public Comment: Proposed New Idaho Juvenile Rule (J.C.A.)",
+      "Amendments of Idaho Rules of Family Law Procedure",
+      "Extended Time to File Due to Electronic Filing System Outage",
+    ])
+      expect(keepItem(isb, t)).toBe(true);
+    for (const t of [
+      "4th District Bar and Litigation Section Family Free Holiday Movie Night – Tuesday, Dec. 15th",
+      "2027 Licensing Renewal Information",
+      "2026 Resolution Results",
+      "Idaho Judicial Council Attorney Member Vacancies",
+    ])
+      expect(keepItem(isb, t)).toBe(false);
+    expect(keepItem(leg, "261118_261118_uat_mtg_cancel-Meeting")).toBe(false);
+    expect(keepItem(leg, "261120_10:00_261120_mrp_1000AM-Meeting")).toBe(false);
+    expect(keepItem(leg, "Legislature releases 2027 session calendar")).toBe(true);
   });
 });
 
