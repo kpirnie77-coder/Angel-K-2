@@ -20,6 +20,14 @@ export type NormalizedRecord = {
   hours?: unknown;
   isLegal: boolean;
   attorneys: { fullName: string; barNumber?: string | null }[];
+  /** Stable id from the source (e.g. the seed CSV's slug); re-imports match on it first. */
+  externalId?: string | null;
+  /** Preferred URL slug when it is free. */
+  slugHint?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  /** Reviewed decision that keeps the row off the site (non-legal → UNPUBLISHED, needs a look → DRAFT). */
+  hold?: { status: "UNPUBLISHED" | "DRAFT"; reason: string } | null;
   source: { name: string; url: string; retrievedAt: Date; type: "API" | "PUBLIC_RECORD" | "MANUAL" | "USER_SUBMITTED" | "FIRM_WEBSITE"; licenseNotes?: string };
   raw: RawRecord;
 };

@@ -104,7 +104,8 @@ function OrgProfile({ org }: { org: OrgData }) {
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "LegalService",
+    // Courts and agencies are places, not legal businesses.
+    "@type": org.entityType === "COURT" ? "Courthouse" : org.entityType === "GOV" ? "GovernmentOffice" : "LegalService",
     name: org.name,
     url: siteUrl(`/listing/${org.slug}`),
     telephone: org.phone ?? undefined,
@@ -146,7 +147,7 @@ function OrgProfile({ org }: { org: OrgData }) {
           {org.categories.length ? (
             <section aria-labelledby="areas-heading">
               <h2 id="areas-heading" className="text-xl font-bold">
-                {org.entityType === "SERVICE" ? "Services" : "Practice areas"}
+                {org.entityType === "FIRM" || org.entityType === "SOLO" ? "Practice areas" : "Services"}
               </h2>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {org.categories.map(({ category }) => (
@@ -205,6 +206,11 @@ function OrgProfile({ org }: { org: OrgData }) {
                 </li>
               ))}
             </ul>
+            {!org.isClaimed && org.sourceRecords.some((s) => /inferred/i.test(s.licenseNotes ?? "")) ? (
+              <p className="mt-2 text-sm">
+                The practice areas above were inferred from search listings and have not been confirmed by the provider. If this is your listing, you can claim it and correct them.
+              </p>
+            ) : null}
             {org.externalProfiles.length ? (
               <>
                 <h3 className="mt-4 font-bold">Also listed on</h3>

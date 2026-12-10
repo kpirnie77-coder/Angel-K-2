@@ -15,7 +15,9 @@ const AUDIENCE_LABEL: Record<Audience, { noun: string; path: string; subject: st
 };
 
 export function categoryNoun(cat: Pick<Category, "name" | "kind">) {
-  return cat.kind === "SERVICE_TYPE" ? cat.name : `${cat.name} Lawyers`;
+  if (cat.kind === "SERVICE_TYPE") return cat.name;
+  // "Real Estate Law Lawyers" reads badly; "Real Estate Law Attorneys" does not.
+  return / Law$/.test(cat.name) ? `${cat.name} Attorneys` : `${cat.name} Lawyers`;
 }
 
 function placeCrumbs(place: Place, root: Crumb): Crumb[] {

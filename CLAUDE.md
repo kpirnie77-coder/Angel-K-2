@@ -29,10 +29,14 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
   `/advertise`, owner `/dashboard`, claim flow (instant when the email domain matches the firm's website,
   otherwise admin review), removal requests (immediate unpublish, admin restore), admin Claims and
   Subscriptions tabs. Claims were pulled forward from Phase 3 because buying requires an owner.
-- **Waiting on the owner:** the seed CSV (`data/seed/listings.csv`), Stripe test keys, Resend key,
+- **Seed import (done):** the owner's CSV (639 rows, directory-export format, auto-detected) imports as
+  613 published, 25 non-legal held `UNPUBLISHED` (reviewed by slug in `src/data/seed-review.ts`),
+  1 held as `DRAFT` (Social Security office). Ratings are dropped before storage. Duplicate scoring
+  (`lib/dedupe.ts`) queues near-duplicates in **Admin → Duplicates**; merges are reversible (`lib/merge.ts`).
+- **Waiting on the owner:** Stripe test keys, Resend key,
   Google OAuth credentials, Vercel and Neon/Supabase project.
 - **Phase 3 next:** ISB roster adapter, firm-website enrichment, Google Places / Yelp behind flags,
-  fuzzy dedupe + merge UI, import preview/rollback, 14-day purge job, owner edit requests, leads.
+  import preview/rollback, 14-day purge job, owner edit requests, leads.
 
 ## Commands
 
@@ -60,6 +64,8 @@ NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [admi
 - TypeScript is pinned to 5.x; Next 15 doesn't support TS 6's side-effect import checks.
 - Notifications use `notify()` (best-effort). Only sign-in links use `sendEmail()`, which throws.
 - Slot queries go through helpers in `lib/featured.ts`; pass `now` through for testable time.
+- Imports never merge on a shared phone alone: branch offices share numbers. Auto-merge needs the same
+  city and ≥ 70% name similarity; a merged-in row only fills blank fields.
 - Wrap wide tables in `relative overflow-x-auto` with `tabIndex={0} role="region" aria-label`.
 
 ---

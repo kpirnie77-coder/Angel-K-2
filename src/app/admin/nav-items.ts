@@ -4,6 +4,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/listings", label: "Listings" },
   { href: "/admin/imports", label: "Imports" },
+  { href: "/admin/duplicates", label: "Duplicates" },
   { href: "/admin/claims", label: "Claims & removals" },
   { href: "/admin/subscriptions", label: "Subscriptions" },
   { href: "/admin/reviews", label: "Reviews", phase: 3 },

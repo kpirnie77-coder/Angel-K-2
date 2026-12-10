@@ -57,6 +57,8 @@ export const PRACTICE_AREAS: TaxonomyEntry[] = [
   { slug: "insurance-law", name: "Insurance Claims & Disputes", kind: "PRACTICE_AREA", synonyms: ["insurance", "insurance law", "bad faith", "insurance coverage"], description: "Coverage disputes and bad-faith claims against insurers." },
   { slug: "government-municipal-law", name: "Government & Municipal Law", kind: "PRACTICE_AREA", synonyms: ["municipal", "government", "public entity", "administrative law", "public records"], description: "Counsel to cities, counties and districts; administrative and public-records matters." },
   { slug: "tribal-law", name: "Tribal & Indian Law", kind: "PRACTICE_AREA", synonyms: ["tribal", "tribal law", "indian law", "native american law", "federal indian law"], description: "Matters involving tribal courts, tribal governments and federal Indian law." },
+  { slug: "general-practice", name: "General Practice", kind: "PRACTICE_AREA", synonyms: ["general practice", "general law", "general practice law"], description: "Attorneys who handle a broad mix of everyday matters, common in smaller Idaho towns." },
+  { slug: "public-benefits", name: "Public Benefits", kind: "PRACTICE_AREA", synonyms: ["public benefits", "medicaid", "snap", "food stamps", "government benefits"], description: "Applications and appeals for Medicaid, food assistance and other government benefits." },
   { slug: "mediation-arbitration", name: "Mediation & Arbitration", kind: "PRACTICE_AREA", synonyms: ["mediation", "mediator", "arbitration", "arbitrator", "adr", "alternative dispute resolution"], description: "Attorney mediators and arbitrators who help parties resolve disputes outside court." },
 ];
 
@@ -70,6 +72,9 @@ export const SERVICE_TYPES: TaxonomyEntry[] = [
   { slug: "mediators", name: "Non-Attorney Mediators", kind: "SERVICE_TYPE", synonyms: ["family mediator", "community mediation", "non-attorney mediator"], description: "Mediators who are not practicing attorneys, such as family and community mediation centers." },
   { slug: "paralegal-services", name: "Paralegal & Document Services", kind: "SERVICE_TYPE", synonyms: ["paralegal", "paralegal services", "document preparation", "legal document preparation", "legal forms"], description: "Document preparation services. They cannot give legal advice or represent you in court." },
   { slug: "notary-services", name: "Notary Services", kind: "SERVICE_TYPE", synonyms: ["notary", "notary public", "mobile notary", "apostille"], description: "Notaries public, mobile notaries and apostille services." },
+  { slug: "courts", name: "Courts & Court Services", kind: "SERVICE_TYPE", synonyms: ["court", "courts", "courthouse", "court services", "court filing", "clerk of court", "court assistance office"], description: "Idaho courthouses, clerk offices and court assistance offices. Court staff cannot give legal advice." },
+  { slug: "law-school-clinics", name: "Law School Clinics", kind: "SERVICE_TYPE", synonyms: ["law school clinic", "law school clinics", "legal clinic at law school"], description: "Supervised law-student clinics that help qualifying clients at no cost." },
+  { slug: "bar-associations", name: "Bar Associations & Attorney Resources", kind: "SERVICE_TYPE", synonyms: ["bar association", "state bar", "attorney discipline", "attorney licensing", "lawyer referral service"], description: "The Idaho State Bar and related organizations: licensing, discipline and lawyer referral." },
   { slug: "expert-witnesses", name: "Expert Witnesses & Consultants", kind: "SERVICE_TYPE", synonyms: ["expert witness", "forensic", "accident reconstruction", "litigation consultant"], description: "Forensic, medical and technical experts who support litigation." },
 ];
 

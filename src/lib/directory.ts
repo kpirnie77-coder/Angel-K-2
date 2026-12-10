@@ -20,7 +20,7 @@ export type Place =
 
 export const STATE: Place = { kind: "state", name: "Idaho", slug: "idaho", where: {} };
 
-const bareCounty = (name: string) => name.replace(/ County$/, "");
+export const bareCounty = (name: string) => name.replace(/ County$/, "");
 
 /** Resolve a URL segment to a region, county or city. Cached per request. */
 export const resolvePlace = cache(async (slug: string): Promise<Place | null> => {

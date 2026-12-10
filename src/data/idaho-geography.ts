@@ -78,6 +78,7 @@ export const CITY_ALIASES: Record<string, string> = {
   "coeur d alene": "Coeur d'Alene",
   "coeur dalene": "Coeur d'Alene",
   cda: "Coeur d'Alene",
+  "nez perce": "Nezperce",
   "saint maries": "St. Maries",
   "st maries": "St. Maries",
   "saint anthony": "St. Anthony",

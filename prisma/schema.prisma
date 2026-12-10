@@ -211,6 +211,8 @@ model Organization {
   claimRequests    ClaimRequest[]
   removalRequests  RemovalRequest[]
   waitlist         FeaturedWaitlist[]
+  duplicatesAsA    DuplicateCandidate[]   @relation("DuplicateA")
+  duplicatesAsB    DuplicateCandidate[]   @relation("DuplicateB")
 
   @@index([city, status])
   @@index([county, status])
@@ -585,4 +587,23 @@ model VerificationToken {
   expires    DateTime
 
   @@id([identifier, token])
+}
+
+/// Possible duplicate pair from import scoring (0.65–0.85) for an admin to merge or dismiss.
+/// `a` is the listing that already existed, `b` the newer one.
+model DuplicateCandidate {
+  id          String        @id @default(cuid())
+  aId         String
+  a           Organization  @relation("DuplicateA", fields: [aId], references: [id], onDelete: Cascade)
+  bId         String
+  b           Organization  @relation("DuplicateB", fields: [bId], references: [id], onDelete: Cascade)
+  score       Float
+  reasons     String[]
+  status      RequestStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  decidedAt   DateTime?
+  decidedById String?
+
+  @@unique([aId, bId])
+  @@index([status, score])
 }

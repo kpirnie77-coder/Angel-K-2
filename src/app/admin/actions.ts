@@ -220,3 +220,44 @@ export async function endSlot(fd: FormData) {
   revalidatePath("/", "layout");
   redirect("/admin/subscriptions?msg=ended");
 }
+
+/** Merge one listing of a possible-duplicate pair into the other (reversible). */
+export async function mergeDuplicate(fd: FormData) {
+  const user = await requireRole("EDITOR", "/admin/duplicates");
+  const keepId = String(fd.get("keepId"));
+  const dropId = String(fd.get("dropId"));
+  const { mergeOrganizations, MergeError } = await import("@/lib/merge");
+  try {
+    await mergeOrganizations(prisma, keepId, dropId, user.id);
+  } catch (e) {
+    if (e instanceof MergeError) redirect(`/admin/duplicates?error=${encodeURIComponent(e.message)}`);
+    throw e;
+  }
+  revalidatePath("/", "layout");
+  redirect("/admin/duplicates?msg=merged");
+}
+
+/** Mark a pair as two different providers so it leaves the queue. */
+export async function dismissDuplicate(fd: FormData) {
+  const user = await requireRole("EDITOR", "/admin/duplicates");
+  const id = String(fd.get("candidateId"));
+  const c = await prisma.duplicateCandidate.update({ where: { id }, data: { status: "REJECTED", decidedAt: new Date(), decidedById: user.id } });
+  await audit({ actorId: user.id, action: "duplicate.dismiss", entityType: "Organization", entityId: c.bId, after: { otherId: c.aId, score: c.score } });
+  revalidatePath("/admin/duplicates");
+  redirect("/admin/duplicates?msg=dismissed");
+}
+
+/** Undo a merge: the listing comes back with everything that was moved off it. */
+export async function unmergeListing(fd: FormData) {
+  const user = await requireRole("EDITOR", "/admin/duplicates");
+  const id = String(fd.get("listingId"));
+  const { unmergeOrganization, MergeError } = await import("@/lib/merge");
+  try {
+    await unmergeOrganization(prisma, id, user.id);
+  } catch (e) {
+    if (e instanceof MergeError) redirect(`/admin/duplicates?error=${encodeURIComponent(e.message)}`);
+    throw e;
+  }
+  revalidatePath("/", "layout");
+  redirect("/admin/duplicates?msg=unmerged");
+}
