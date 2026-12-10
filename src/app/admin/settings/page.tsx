@@ -18,10 +18,12 @@ const INTEGRATIONS: { name: string; keys: string[]; does: string; optional?: boo
   { name: "Google Places", keys: ["GOOGLE_PLACES_API_KEY"], does: "“Match on Google” for listings.", optional: true },
   { name: "Yelp", keys: ["YELP_API_KEY"], does: "“Match on Yelp” for listings.", optional: true },
   { name: "Google Analytics", keys: ["NEXT_PUBLIC_GA_ID"], does: "Visitor statistics and conversion events.", optional: true },
+  { name: "Google reporting (GA4 Data API)", keys: ["GOOGLE_SERVICE_ACCOUNT_JSON", "GA4_PROPERTY_ID"], does: "Organic sessions on the dashboard. Add the service account as a Viewer on the GA4 property.", optional: true },
+  { name: "Google Search Console", keys: ["GOOGLE_SERVICE_ACCOUNT_JSON", "SEARCH_CONSOLE_SITE"], does: "Pages shown in Google Search on the dashboard. Add the service account as a user on the property.", optional: true },
   { name: "Google ads (AdSense)", keys: ["NEXT_PUBLIC_ADSENSE_CLIENT"], does: "Display ads and ads.txt.", optional: true },
   { name: "IndexNow", keys: ["INDEXNOW_KEY"], does: "Tells Bing and others about new articles.", optional: true },
   { name: "Newsletter webhook", keys: ["NEWSLETTER_WEBHOOK_URL"], does: "Sends each new article to your email provider.", optional: true },
-  { name: "Image host (Cloudflare)", keys: ["NEXT_PUBLIC_IMAGE_HOST"], does: "Resized logos and photos.", optional: true },
+  { name: "Image storage (Cloudflare R2)", keys: ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "NEXT_PUBLIC_IMAGE_HOST"], does: "Saves approved logos and serves them resized.", optional: true },
 ];
 
 const SWITCHES: { name: string; key: string; on: () => boolean; does: string }[] = [

@@ -106,7 +106,7 @@ export default async function AdvertisePage({ searchParams }: Props) {
               <li>Pages you aren&apos;t listed on: you can only feature your listing where it belongs (your city, county or practice areas)</li>
             </ul>
             <p className="mt-3">
-              If your placement is unavailable for more than 48 hours in a billing period, we refund that period on a prorated basis. Featured listings are attorney advertising; see our <Link href="/advertising-disclosure" className="link">advertising disclosure</Link> and <Link href="/terms" className="link">terms</Link>.
+              If your placement is unavailable for more than 48 hours in a billing period, we automatically refund the share of that period it was unavailable. Featured listings are attorney advertising; see our <Link href="/advertising-disclosure" className="link">advertising disclosure</Link> and <Link href="/terms" className="link">terms</Link>.
             </p>
           </section>
         </div>

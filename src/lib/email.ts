@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { renderEmail } from "@/lib/email-layout";
 
 const from = () => process.env.EMAIL_FROM ?? "IdahoLegal.org <noreply@idaholegal.org>";
 
@@ -9,8 +10,9 @@ export async function sendEmail({ to, subject, text, html }: { to: string; subje
     console.info(`\n[email:dev] to=${to}\nsubject: ${subject}\n${text}\n`);
     return;
   }
-  // TODO(POST-LAUNCH): move templates to React Email components.
-  const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: from(), to, subject, text, html });
+  // Every message gets the shared accessible layout; callers may pass their own body HTML.
+  const fullHtml = html?.startsWith("<!doctype") ? html : renderEmail({ subject, text, bodyHtml: html });
+  const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: from(), to, subject, text, html: fullHtml });
   if (error) throw new Error(`Resend: ${error.message}`);
 }
 
@@ -19,7 +21,12 @@ export async function sendMagicLink(to: string, url: string) {
     to,
     subject: "Your IdahoLegal.org sign-in link",
     text: `Use this link to sign in to IdahoLegal.org:\n\n${url}\n\nThe link works once and expires in 24 hours. If you didn't ask for it, you can ignore this email.`,
-    html: `<p>Use this link to sign in to IdahoLegal.org:</p><p><a href="${url}">Sign in to IdahoLegal.org</a></p><p>The link works once and expires in 24 hours. If you didn't ask for it, you can ignore this email.</p>`,
+    html: renderEmail({
+      subject: "Your IdahoLegal.org sign-in link",
+      bodyHtml: "<p style=\"margin:0 0 16px;\">Use the button below to sign in. The link works once and expires in 24 hours.</p>",
+      action: { label: "Sign in to IdahoLegal.org", url },
+      reason: "You're getting this email because someone asked to sign in to IdahoLegal.org with this address. If it wasn't you, ignore it: nothing happens unless the link is used.",
+    }),
   });
 }
 

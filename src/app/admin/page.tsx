@@ -1,5 +1,18 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
+import { analyticsConfigured, figure, organicSessions, pagesInSearch, searchConsoleConfigured } from "@/lib/google-reporting";
+
+// Google figures change slowly and their APIs have quotas: keep a good answer for 6 hours.
+// Failures throw inside the cache, so they are never kept.
+const SIX_HOURS = { revalidate: 6 * 3600 };
+const cachedSessions = unstable_cache(() => organicSessions(), ["admin-organic-sessions"], SIX_HOURS);
+const cachedPagesInSearch = unstable_cache(() => pagesInSearch(), ["admin-pages-in-search"], SIX_HOURS);
+const googleFigures = () =>
+  Promise.all([
+    figure(analyticsConfigured(), cachedSessions, "Add a Google service account and GA4_PROPERTY_ID (see Settings).", "Organic Search, last 28 days (GA4)"),
+    figure(searchConsoleConfigured(), cachedPagesInSearch, "Add a Google service account and SEARCH_CONSOLE_SITE (see Settings).", "Pages shown in Google Search, last 28 days. Google's API has no exact indexed count."),
+  ]);
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -29,6 +42,7 @@ export default async function AdminDashboard() {
     prisma.blogPost.count({ where: { status: { in: ["PUBLISHED", "SCHEDULED"] }, publishedAt: { gte: monthStart, lte: now } } }),
     prisma.ingestJob.findMany({ orderBy: { startedAt: "desc" }, take: 5 }),
   ]);
+  const [sessions, inSearch] = await googleFigures();
   const usd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 
   return (
@@ -44,9 +58,8 @@ export default async function AdminDashboard() {
           <Kpi label="Featured MRR" value={usd(mrr._sum.monthlyAmountCents ?? 0)} />
           <Kpi label="Active subscriptions" value={activeSubs.toLocaleString()} />
           <Kpi label="Leads, last 7 days" value={leads.toLocaleString()} />
-          {/* TODO(POST-LAUNCH): GA4 Data API and Search Console API. */}
-          <Kpi label="Organic sessions" value="—" note="Connects to GA4 in Phase 5" />
-          <Kpi label="Indexed pages" value="—" note="Connects to Search Console in Phase 5" />
+          <Kpi label="Organic sessions" value={sessions.value?.toLocaleString() ?? "—"} note={sessions.note} />
+          <Kpi label="Pages in Google Search" value={inSearch.value?.toLocaleString() ?? "—"} note={inSearch.note} />
           <Kpi label="Blog posts this month" value={posts.toLocaleString()} />
         </dl>
       </section>

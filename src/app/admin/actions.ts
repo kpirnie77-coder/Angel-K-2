@@ -243,7 +243,7 @@ export async function endSlot(fd: FormData) {
     await recomputeFeatured(prisma, slot.organizationId);
   }
   await audit({ actorId: user.id, action: "slot.end", entityType: "FeaturedSlot", entityId: id, after: { scope: `${slot.scopeType}:${slot.scopeId}` } });
-  // TODO(POST-LAUNCH): prorated refund helper (>48h unavailability rule) and Stripe cancellation from here.
+  // The subscription keeps running; if it goes > 48 h without a position this period, lib/refunds.ts refunds that share automatically.
   revalidatePath("/", "layout");
   redirect("/admin/subscriptions?msg=ended");
 }

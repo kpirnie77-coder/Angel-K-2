@@ -9,19 +9,29 @@ import { placesConfigured } from "@/lib/enrich/places";
 import { yelpConfigured } from "@/lib/enrich/yelp";
 import { AddAttorneyForm, BarCheckForm, ProfileLinkForm } from "./data-forms";
 import { ListingForm } from "../listing-form";
+import { checkLogos, deleteLogo, uploadLogo, useWebsiteLogo } from "./logo-actions";
+import { Avatar } from "@/components/avatar";
+import { Flash } from "@/components/flash";
+import { r2Configured } from "@/lib/images/r2";
+import { LOGO_MIN_PX } from "@/lib/images/inspect";
+import type { LogoCheck } from "@/lib/images/logo";
 
 export const metadata = { title: "Edit listing" };
 export const dynamic = "force-dynamic";
 
-export default async function EditListing({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string; msg?: string }> }) {
+export default async function EditListing({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string; msg?: string; logo?: string; ok?: string }> }) {
   const { id } = await params;
-  const { created, msg } = await searchParams;
+  const { created, msg, logo, ok } = await searchParams;
   const [org, categories, history] = await Promise.all([
     prisma.organization.findUnique({ where: { id }, include: { categories: true, sourceRecords: { orderBy: { retrievedAt: "desc" } }, attorneys: { orderBy: { fullName: "asc" } }, externalProfiles: { orderBy: { sourceName: "asc" } } } }),
     prisma.category.findMany({ where: { kind: { in: ["PRACTICE_AREA", "SERVICE_TYPE"] } }, orderBy: [{ kind: "asc" }, { name: "asc" }], select: { id: true, name: true, kind: true } }),
     prisma.auditLog.findMany({ where: { entityType: "Organization", entityId: id }, orderBy: { createdAt: "desc" }, take: 20 }),
   ]);
   if (!org) notFound();
+  const website = org.sourceRecords.find((s) => s.sourceName === "Firm website");
+  const wp = (website?.payload ?? {}) as { logoCandidates?: unknown[]; logoChecks?: LogoCheck[] };
+  const checks = wp.logoChecks ?? [];
+  const storage = r2Configured();
   return (
     <div>
       <p><Link href="/admin/listings" className="link">← All listings</Link></p>
@@ -51,11 +61,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
 
       <section aria-labelledby="data-h" className="mt-10">
         <h2 id="data-h" className="text-2xl font-bold">Data sources</h2>
-        {msg ? (
-          <p role="status" className="mt-3 rounded-lg border-2 border-success p-3 font-semibold">
-            {msg}
-          </p>
-        ) : null}
+        {msg ? <Flash>{msg}</Flash> : null}
         <p className="mt-2 max-w-3xl text-muted-foreground">
           The firm&apos;s website is read only where its robots.txt allows, at most once every 90 days (the button below reads it now). Google and Yelp matches store only their id and link; ratings are never stored.
         </p>
@@ -112,6 +118,75 @@ export default async function EditListing({ params, searchParams }: { params: Pr
         <div className="mt-4 max-w-3xl">
           <ProfileLinkForm action={addExternalProfile.bind(null, org.id)} sources={LINK_ONLY_SOURCES.map((s) => s.name)} />
         </div>
+      </section>
+
+      <section aria-labelledby="logo-h" className="mt-10">
+        <h2 id="logo-h" className="scroll-mt-4 text-2xl font-bold">Logo</h2>
+        {logo ? <Flash ok={ok === "1"}>{logo}</Flash> : null}
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          <Avatar name={org.name} src={org.logoUrl} size={96} />
+          <div>
+            <p>{org.logoUrl ? "This logo is shown on the listing." : "No logo: the listing shows the firm's initials."}</p>
+            {org.imageLicenseNote ? <p className="text-sm text-muted-foreground">{org.imageLicenseNote}{org.imageSourceUrl ? <> Source: <a href={org.imageSourceUrl} className="link break-all" rel="noopener">{org.imageSourceUrl}<span className="sr-only"> (external site)</span></a></> : null}</p> : null}
+            {org.logoUrl ? (
+              <form action={deleteLogo} className="mt-2">
+                <input type="hidden" name="listingId" value={org.id} />
+                <Button type="submit" variant="outline" size="sm">Remove logo</Button>
+              </form>
+            ) : null}
+          </div>
+        </div>
+        <p className="mt-3 max-w-3xl text-muted-foreground">
+          Only the firm&apos;s own logo: at least {LOGO_MIN_PX}×{LOGO_MIN_PX} pixels, not animated, and never a stock photo or a watermarked image. A person checks every logo before it&apos;s shown.
+          {!storage ? " Saving logos needs Cloudflare R2 (see Settings)." : ""}
+        </p>
+
+        <h3 className="mt-5 text-xl font-bold">From the firm&apos;s website</h3>
+        <form action={checkLogos} className="mt-2">
+          <input type="hidden" name="listingId" value={org.id} />
+          <Button type="submit" variant="outline" disabled={!wp.logoCandidates?.length}>Check website logos</Button>
+          {!wp.logoCandidates?.length ? <span className="ml-3 text-sm text-muted-foreground">No candidates yet: use &ldquo;Read firm website&rdquo; above first.</span> : null}
+        </form>
+        {checks.length ? (
+          <ul className="mt-3 space-y-3">
+            {checks.map((c) => (
+              <li key={c.url} className="flex flex-wrap items-center gap-4 rounded-lg border border-border p-3">
+                {c.ok ? (
+                  // Preview straight from the firm's site, for editors only; never shown publicly until approved.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={c.url} alt={`Logo candidate from the website (${c.from})`} width={96} height={96} className="h-24 w-24 rounded-md border border-border bg-white object-contain" loading="lazy" />
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{c.from}{c.width ? `, ${c.width}×${c.height} ${c.type?.toUpperCase()}` : ""}</p>
+                  <p className="break-all text-sm text-muted-foreground">{c.url}</p>
+                  {c.problem ? <p className="text-sm">Can&apos;t use: {c.problem}</p> : null}
+                </div>
+                {c.ok ? (
+                  <form action={useWebsiteLogo}>
+                    <input type="hidden" name="listingId" value={org.id} />
+                    <input type="hidden" name="url" value={c.url} />
+                    <Button type="submit" disabled={!storage}>Use this logo<span className="sr-only"> ({c.from})</span></Button>
+                  </form>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <h3 className="mt-6 text-xl font-bold">Upload a logo the firm sent you</h3>
+        <form action={uploadLogo} className="mt-2 max-w-xl space-y-3">
+          <input type="hidden" name="listingId" value={org.id} />
+          <div>
+            <label htmlFor="logo-file" className="block font-semibold">Logo file</label>
+            <p id="logo-file-hint" className="text-sm text-muted-foreground">PNG, JPEG, WebP or GIF, up to 1.5 MB.</p>
+            <input id="logo-file" name="logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required aria-describedby="logo-file-hint" className="mt-1 block min-h-11" />
+          </div>
+          <div className="flex items-start gap-2">
+            <input type="checkbox" id="logo-permission" name="logo-permission" required className="mt-1 h-5 w-5" />
+            <label htmlFor="logo-permission">The firm gave us this logo to use on its listing.</label>
+          </div>
+          <Button type="submit" disabled={!storage}>Upload logo</Button>
+        </form>
       </section>
 
       <section aria-labelledby="att-h" className="mt-10">

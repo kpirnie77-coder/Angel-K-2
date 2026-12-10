@@ -437,12 +437,40 @@ model Subscription {
   currentPeriodEnd     DateTime?
   cancelAtPeriodEnd    Boolean        @default(false)
   pastDueSince         DateTime?
+  /// When the subscription last became past due. Never cleared, so refund checks can see a missed payment in a period.
+  lastPastDueAt        DateTime?
   monthlyAmountCents   Int
   createdAt            DateTime       @default(now())
   canceledAt           DateTime?
   slots                FeaturedSlot[]
+  refunds              BillingRefund[]
 
   @@index([organizationId])
+  @@index([status])
+}
+
+/// Refunds owed under the featured-listing terms (spec §7). One row per subscription, kind and billing period.
+model BillingRefund {
+  id               String       @id @default(cuid())
+  subscriptionId   String
+  subscription     Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  /// DOWNTIME (> 48 h without a position in a period), NO_POSITION (paid but every position was taken), EARLY_END (ended by an admin).
+  kind             String
+  periodStart      DateTime
+  periodEnd        DateTime
+  unavailableHours Float?
+  /// Share of the period's payment refunded, 0–1.
+  fraction         Float
+  amountCents      Int?
+  /// REFUNDED | FAILED (retried daily) | REVIEW (needs an admin decision) | UNPAID (nothing was paid for the period) | DECLINED
+  status           String
+  stripeRefundId   String?
+  error            String?
+  decidedById      String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@unique([subscriptionId, kind, periodStart])
   @@index([status])
 }
 

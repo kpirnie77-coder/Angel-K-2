@@ -3,12 +3,13 @@ import type { PrismaClient, SlotScopeType } from "@prisma/client";
 import { PAST_DUE_GRACE_DAYS, describeScope, freePosition, releaseSubscriptionSlots, scopePath } from "@/lib/featured";
 import { PRICES } from "@/lib/stripe";
 import { siteUrl } from "@/lib/utils";
+import { refundNoPosition, settleDowntime, settleDueRefunds, type RefundDeps } from "@/lib/refunds";
 
 export type WebhookDeps = {
   retrieveSubscription: (id: string) => Promise<Stripe.Subscription>;
   sendEmail: (m: { to: string; subject: string; text: string }) => Promise<void>;
   now?: () => Date;
-};
+} & Pick<RefundDeps, "refund" | "cancelSubscription">;
 
 const LIVE = new Set(["active", "trialing"]);
 const ENDED = new Set(["canceled", "unpaid", "incomplete_expired"]);
@@ -61,7 +62,11 @@ async function syncSubscription(db: PrismaClient, deps: WebhookDeps, sub: Stripe
   if (!row) return { ignored: "unknown subscription" };
   const { start, end } = periodOf(sub);
   const pastDueSince = sub.status === "past_due" ? (row.pastDueSince ?? now) : null;
-  await db.subscription.update({
+  // A renewal starts a new period: settle downtime for the one that just ended first.
+  if (row.currentPeriodStart && row.currentPeriodEnd && start && start > row.currentPeriodStart) {
+    await settleDowntime(db, deps, row, { start: row.currentPeriodStart, end: row.currentPeriodEnd }, row.currentPeriodEnd);
+  }
+  const updated = await db.subscription.update({
     where: { id: row.id },
     data: {
       status: sub.status,
@@ -69,12 +74,17 @@ async function syncSubscription(db: PrismaClient, deps: WebhookDeps, sub: Stripe
       currentPeriodEnd: end ?? row.currentPeriodEnd,
       cancelAtPeriodEnd: sub.cancel_at_period_end,
       pastDueSince,
+      lastPastDueAt: sub.status === "past_due" && row.status !== "past_due" ? now : row.lastPastDueAt,
       canceledAt: ENDED.has(sub.status) ? (sub.canceled_at ? new Date(sub.canceled_at * 1000) : now) : null,
     },
   });
   if (ENDED.has(sub.status)) {
     const notified = await releaseSubscriptionSlots(db, row.id, now);
     await notifyWaitlist(db, deps, notified);
+    // Downtime earlier in the period still counts when the subscription ends early.
+    if (!ENDED.has(row.status) && updated.currentPeriodStart && updated.currentPeriodEnd) {
+      await settleDowntime(db, deps, updated, { start: updated.currentPeriodStart, end: updated.currentPeriodEnd }, updated.canceledAt ?? now);
+    }
   } else if (LIVE.has(sub.status)) {
     // A subscriber who pays after the past-due grace period gets a position back if one is free.
     const hasSlot = await db.featuredSlot.count({ where: { subscriptionId: row.id, OR: [{ endsAt: null }, { endsAt: { gt: now } }] } });
@@ -166,9 +176,21 @@ async function apply(db: PrismaClient, event: Stripe.Event, deps: WebhookDeps) {
 
       const owner = await ownerEmail(db, organizationId);
       if (!slotId) {
-        // TODO(POST-LAUNCH): automate the refund for this edge case.
+        // Every position was taken while the buyer was paying (their hold lapsed). They were
+        // charged for nothing, so refund in full, cancel, and add them to the waiting list.
+        const buyer = owner.email ?? session.customer_details?.email ?? session.customer_email ?? null;
+        const { refund, canceled } = await refundNoPosition(db, deps, subscription, buyer, now);
+        const ok = refund.status === "REFUNDED" && canceled;
+        const label = await describeScope({ scopeType, scopeId });
+        if (buyer) {
+          await deps.sendEmail({
+            to: buyer,
+            subject: "Your featured listing couldn't start: you've been refunded",
+            text: `All featured positions for ${label} were taken while you were checking out, so ${owner.name} couldn't be featured there.\n\n${ok ? "We've cancelled the subscription and refunded the full payment. It usually appears within 5 to 10 business days." : "We're cancelling the subscription and refunding the full payment; our team has been told."}\n\nYou're on the waiting list for that page and we'll email you when a position opens. You won't be charged unless you choose it.`,
+          });
+        }
         const admin = (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim();
-        if (admin) await deps.sendEmail({ to: admin, subject: "Action needed: paid featured listing has no free position", text: `Subscription ${subId} for ${owner.name} completed checkout but all positions in ${scopeType}:${scopeId} were taken. Refund or move it from Admin → Subscriptions.` });
+        if (admin && !ok) await deps.sendEmail({ to: admin, subject: "Action needed: refund for a featured listing with no free position", text: `Subscription ${subId} for ${owner.name} completed checkout but all positions in ${label} were taken. The automatic ${refund.status === "REFUNDED" ? "cancellation" : "refund"} failed${refund.error ? ` (${refund.error})` : ""}. Finish it in Stripe; the refund is listed in Admin → Subscriptions.` });
       } else if (owner.email) {
         await deps.sendEmail({ to: owner.email, subject: "Your featured listing is live", text: `${owner.name} is now featured on ${siteUrl(scopePath({ scopeType, scopeId }))}.\n\nYou can update your card or cancel any time from your dashboard: ${siteUrl("/dashboard")}` });
       }
@@ -204,19 +226,31 @@ async function apply(db: PrismaClient, event: Stripe.Event, deps: WebhookDeps) {
   }
 }
 
-/** Daily job: end featured placement for subscriptions past due beyond the grace period. */
+/**
+ * Daily job: end featured placement for subscriptions past due beyond the grace period (or
+ * ended without the webhook releasing them), then settle refunds. Each subscription is
+ * handled on its own, so one bad record can't stop the rest.
+ */
 export async function reconcileSubscriptions(db: PrismaClient, deps: WebhookDeps) {
   const now = deps.now?.() ?? new Date();
   const cutoff = new Date(now.getTime() - PAST_DUE_GRACE_DAYS * 864e5);
+  const holding = { slots: { some: { OR: [{ endsAt: null }, { endsAt: { gt: now } }] } } };
   const overdue = await db.subscription.findMany({ where: { status: "past_due", pastDueSince: { lte: cutoff } } });
-  const ended = await db.subscription.findMany({ where: { status: { in: [...ENDED] } } });
+  // Only ended subscriptions that still hold a position; released ones need nothing more.
+  const ended = await db.subscription.findMany({ where: { status: { in: [...ENDED] }, ...holding } });
   let released = 0;
+  const errors: string[] = [];
   for (const s of [...overdue, ...ended]) {
-    const before = await db.featuredSlot.count({ where: { subscriptionId: s.id, OR: [{ endsAt: null }, { endsAt: { gt: now } }] } });
-    const notified = await releaseSubscriptionSlots(db, s.id, now);
-    released += before;
-    await notifyWaitlist(db, deps, notified);
-    await recomputeFeatured(db, s.organizationId, now);
+    try {
+      const before = await db.featuredSlot.count({ where: { subscriptionId: s.id, OR: [{ endsAt: null }, { endsAt: { gt: now } }] } });
+      const notified = await releaseSubscriptionSlots(db, s.id, now);
+      released += before;
+      await notifyWaitlist(db, deps, notified);
+      await recomputeFeatured(db, s.organizationId, now);
+    } catch (e) {
+      errors.push(`${s.id}: ${e instanceof Error ? e.message.split("\n").pop() : String(e)}`);
+    }
   }
-  return { checked: overdue.length + ended.length, released };
+  const refunds = await settleDueRefunds(db, deps, now);
+  return { checked: overdue.length + ended.length, released, refunds, errors: [...errors, ...refunds.errors] };
 }

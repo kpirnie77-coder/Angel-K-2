@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { escapeHtml } from "@/lib/email-layout";
 import { notify } from "@/lib/email";
 import { readingTime } from "./validate";
 import { generateDraft, generationConfigured, type Streamer } from "./generate";
@@ -99,4 +100,3 @@ export async function runBlogPipeline(db: PrismaClient, opts: PipelineOptions = 
   return { published, status: "drafted" as const, postId: post.id, errors };
 }
 
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

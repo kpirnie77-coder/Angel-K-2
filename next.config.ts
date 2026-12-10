@@ -11,6 +11,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Logo uploads in the admin listing editor (logos are capped at 1.5 MB).
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   images: {
     loader: "custom",
     loaderFile: "./src/lib/image-loader.ts",

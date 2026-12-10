@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { prisma } from "@/lib/db";
 import { notify as sendEmail } from "@/lib/email";
-import { stripe } from "@/lib/stripe";
+import { refundDeps, stripe } from "@/lib/stripe";
 import { handleStripeEvent } from "@/lib/stripe-webhook";
 
 export async function POST(req: Request) {
@@ -21,6 +21,7 @@ export async function POST(req: Request) {
     const result = await handleStripeEvent(prisma, event, {
       retrieveSubscription: (id) => stripe().subscriptions.retrieve(id),
       sendEmail,
+      ...refundDeps(),
     });
     return NextResponse.json({ received: true, result });
   } catch (e) {

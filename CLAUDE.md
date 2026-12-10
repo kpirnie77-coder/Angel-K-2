@@ -69,8 +69,23 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
   accessibility, best practices and SEO 100, CLS 0.
 - **Consent banner is self-built.** Google requires a Google-certified CMP to serve ads in the EEA, UK and Switzerland. Before
   turning ads on there, enable Google's own Privacy & messaging CMP (or another certified one) and remove our banner for those regions.
-- **Post-launch (`TODO(POST-LAUNCH)`):** official Google/Yelp brand assets, prorated-refund automation, GA4 Data and Search Console
-  KPIs, Census lat/lng, logo copy to R2, React Email templates, Legislature/ISB feeds, attorney sign-off on Appendix D.
+- **Phase 6 (done; not in the spec, defined from its open requirements):**
+  - Refunds (spec §7, `lib/refunds.ts`, `BillingRefund` ledger): DOWNTIME, when a paying subscription has no position for more than
+    48 hours in a period (measured exactly from slot history, settled on renewal or by the daily `stripe-reconcile` job, refunding
+    that share of what was paid); NO_POSITION, a full refund, cancellation and waiting-list entry when checkout completes with
+    every position taken; EARLY_END, the unused share when an admin ends a subscription. One row per subscription, kind and period,
+    with a Stripe idempotency key, so nothing is refunded twice. A period with a late payment goes to Admin → Subscriptions for a
+    decision. Failed refunds are retried daily until 14 days after their period ends.
+  - Dashboard KPIs (`lib/google-reporting.ts`): service-account JWT, GA4 organic sessions and Search Console pages with impressions
+    (Google's API has no exact indexed-page count, so the label says what it is). Good answers are cached for 6 hours, errors never.
+  - Logos (`lib/images/`): format, size and animation read from the file bytes (PNG/APNG, JPEG, GIF, WebP; SVG refused). Website
+    candidates are fetched with `politeFetch` (`binary`), and an editor approves one or uploads a logo the firm sent. Approved files
+    go to R2 (SigV4, checked against AWS's published example) with `imageSourceUrl` and `imageLicenseNote`, and appear in JSON-LD.
+  - Emails (`lib/email-layout.ts`): one accessible HTML layout for every message (passes axe, reflows at 320 px). It's a string
+    template rather than React Email, because `react-dom/server` can't be imported from App Router server code.
+  - `components/flash.tsx`: post-redirect messages take focus, because Next drops the URL fragment on server-action redirects.
+- **Still open (`TODO(POST-LAUNCH)`), all needing the owner:** official Google/Yelp brand assets (from each provider, under their
+  terms), attorney sign-off on Appendix D, Legislature/ISB feeds, Census lat/lng (blocked hosts in the build sandbox).
 
 ## Commands
 
@@ -92,7 +107,9 @@ NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [admi
   `aria-describedby`). Echo submitted values back on error, because React 19 resets forms after actions.
 - Never add a route outside the URL contract in spec §4. Slug changes must create a `Redirect` row.
 - Programmatic pages with fewer than 3 published listings: `noindex, follow`, and left out of sitemaps (`INDEX_THRESHOLD`).
-- Mark deferred work `// TODO(POST-LAUNCH): …` (all five build phases are done).
+- Mark deferred work `// TODO(POST-LAUNCH): …` (the spec's five phases plus Phase 6 are done).
+- Refunds go through `lib/refunds.ts` (ledger + idempotency key); never call `stripe.refunds.create` directly.
+- After a server-action redirect, show the result with `Flash` so it takes focus.
 - Prisma: the `searchVector` column is maintained by a trigger (see the `*_search` migration).
   After changing `schema.prisma`, generate the migration with `prisma migrate diff` and check for drift.
 - TypeScript is pinned to 5.x; Next 15 doesn't support TS 6's side-effect import checks.

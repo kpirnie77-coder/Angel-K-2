@@ -140,7 +140,7 @@ export async function enrichFromWebsite(db: PrismaClient, organizationId: string
         sourceUrl: page.finalUrl,
         retrievedAt: now,
         ttlDays: WEBSITE_TTL_DAYS,
-        // TODO(POST-LAUNCH): copy an approved logo candidate (≥ 200×200, not animated) to R2 and set logoUrl.
+        // Logo candidates are checked and approved from the admin listing page (lib/images/logo.ts).
         payload: facts as unknown as Prisma.InputJsonValue,
         licenseNotes: "Facts read from the provider's own website; robots.txt allowed it.",
       },
