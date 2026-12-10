@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: idaholegal
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Test-only values. No real keys are used in CI: every integration that needs one is skipped or
+      # reported as "not configured", exactly as on a fresh deployment.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/idaholegal
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      AUTH_SECRET: ci-only-placeholder-not-a-real-secret-0000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations and seed reference data (regions, categories; no listings)
+        run: |
+          npx prisma migrate deploy
+          npm run db:seed
+      - name: Check schema.prisma matches the migrations
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "create database shadow"
+          npx prisma migrate diff --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url postgresql://postgres:postgres@localhost:5432/shadow \
+            --exit-code
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

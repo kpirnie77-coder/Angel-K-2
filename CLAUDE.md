@@ -84,6 +84,20 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
   - Emails (`lib/email-layout.ts`): one accessible HTML layout for every message (passes axe, reflows at 320 px). It's a string
     template rather than React Email, because `react-dom/server` can't be imported from App Router server code.
   - `components/flash.tsx`: post-redirect messages take focus, because Next drops the URL fragment on server-action redirects.
+- **Phase 7 (done; launch readiness, not in the spec):**
+  - Page speed: the stylesheet is inlined (`experimental.inlineCss`), saving the one render-blocking request. With real 4G
+    throttling (`lighthouse --throttling-method=devtools`) LCP is 0.73–0.85 s on `/`, `/lawyers/boise`, a listing and a post.
+    Lighthouse's default simulated estimate stays 2.0–2.3 s because it charges the framework JavaScript (~103 kB shared) to the
+    hero text, which in the trace paints before the scripts run. Field data decides after launch (`docs/DEPLOY.md`).
+  - CI (`.github/workflows/ci.yml`): Postgres 16 service, migrate + seed reference data, drift check, typecheck, lint, tests, build.
+  - `lib/env.ts`: one list of integrations and format checks shared by Admin → Settings ("Configuration problems"),
+    `instrumentation.ts` (production refuses to start without a valid `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`, `AUTH_SECRET`),
+    `/api/health` (200/503 with states only) and `npm run preflight` (`--env-file`, `--live` checks Stripe price, webhook and health).
+  - Content Security Policy (`lib/csp.ts`, set in `next.config.ts`): built from the `NEXT_PUBLIC_*` switches, so Google Analytics
+    and AdSense hosts appear only when those are on; `form-action` allows the Stripe and Google redirects. Scripts keep
+    `'unsafe-inline'` because a nonce would make every page dynamic.
+  - `docs/DEPLOY.md`: the runbook (Neon, Vercel, Cloudflare DNS, Resend, Google sign-in, Stripe, crons, R2, GA4/Search Console,
+    go-live checks, ads, rollback).
 - **Still open (`TODO(POST-LAUNCH)`), all needing the owner:** official Google/Yelp brand assets (from each provider, under their
   terms), attorney sign-off on Appendix D, Legislature/ISB feeds, Census lat/lng (blocked hosts in the build sandbox).
 
@@ -95,6 +109,7 @@ npm run build            # prisma generate + next build (needs DATABASE_URL)
 npm run typecheck && npm run lint && npm test
 npx prisma migrate deploy && npm run db:seed   # schema + Appendix A/B data (+ CSV if present)
 npm run stripe:setup     # Phase 2: create Stripe product/prices (test mode)
+npm run preflight        # launch check: settings, database, (--live) Stripe and /api/health
 NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [adminSessionToken]
 ```
 
@@ -107,7 +122,8 @@ NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [admi
   `aria-describedby`). Echo submitted values back on error, because React 19 resets forms after actions.
 - Never add a route outside the URL contract in spec §4. Slug changes must create a `Redirect` row.
 - Programmatic pages with fewer than 3 published listings: `noindex, follow`, and left out of sitemaps (`INDEX_THRESHOLD`).
-- Mark deferred work `// TODO(POST-LAUNCH): …` (the spec's five phases plus Phase 6 are done).
+- Mark deferred work `// TODO(POST-LAUNCH): …` (the spec's five phases plus Phases 6 and 7 are done).
+- New settings go in `lib/env.ts` (`INTEGRATIONS` and `checkEnv`) and `.env.example`; new third-party hosts in `lib/csp.ts`.
 - Refunds go through `lib/refunds.ts` (ledger + idempotency key); never call `stripe.refunds.create` directly.
 - After a server-action redirect, show the result with `Flash` so it takes focus.
 - Prisma: the `searchVector` column is maintained by a trigger (see the `*_search` migration).

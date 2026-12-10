@@ -12,6 +12,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "stripe:setup": "tsx scripts/setup-stripe.ts",
+    "preflight": "tsx scripts/preflight.ts",
     "test": "vitest run"
   },
   "prisma": {

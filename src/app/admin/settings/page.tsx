@@ -2,29 +2,10 @@ import { prisma } from "@/lib/db";
 import { requireRole, hasRole } from "@/lib/authz";
 import { Button } from "@/components/ui/button";
 import { setRoleByEmail, setUserRole } from "./actions";
+import { INTEGRATIONS, checkEnv } from "@/lib/env";
 
 export const metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
-
-/** Each integration: is its configuration present, and what does it turn on? Values are never shown. */
-const INTEGRATIONS: { name: string; keys: string[]; does: string; optional?: boolean }[] = [
-  { name: "Database", keys: ["DATABASE_URL"], does: "Everything." },
-  { name: "Sign-in", keys: ["AUTH_SECRET"], does: "Accounts and the admin area." },
-  { name: "Google sign-in", keys: ["AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET"], does: "A “Sign in with Google” button.", optional: true },
-  { name: "Email (Resend)", keys: ["RESEND_API_KEY"], does: "Sign-in links, lead forwarding and notifications." },
-  { name: "Stripe payments", keys: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_FEATURED_MONTHLY"], does: "Featured listing purchases." },
-  { name: "Scheduled jobs", keys: ["CRON_SECRET"], does: "Billing reconciliation, removal purges, website reads and the blog." },
-  { name: "Blog drafting (Claude)", keys: ["ANTHROPIC_API_KEY"], does: "Automatic research and drafts for review.", optional: true },
-  { name: "Google Places", keys: ["GOOGLE_PLACES_API_KEY"], does: "“Match on Google” for listings.", optional: true },
-  { name: "Yelp", keys: ["YELP_API_KEY"], does: "“Match on Yelp” for listings.", optional: true },
-  { name: "Google Analytics", keys: ["NEXT_PUBLIC_GA_ID"], does: "Visitor statistics and conversion events.", optional: true },
-  { name: "Google reporting (GA4 Data API)", keys: ["GOOGLE_SERVICE_ACCOUNT_JSON", "GA4_PROPERTY_ID"], does: "Organic sessions on the dashboard. Add the service account as a Viewer on the GA4 property.", optional: true },
-  { name: "Google Search Console", keys: ["GOOGLE_SERVICE_ACCOUNT_JSON", "SEARCH_CONSOLE_SITE"], does: "Pages shown in Google Search on the dashboard. Add the service account as a user on the property.", optional: true },
-  { name: "Google ads (AdSense)", keys: ["NEXT_PUBLIC_ADSENSE_CLIENT"], does: "Display ads and ads.txt.", optional: true },
-  { name: "IndexNow", keys: ["INDEXNOW_KEY"], does: "Tells Bing and others about new articles.", optional: true },
-  { name: "Newsletter webhook", keys: ["NEWSLETTER_WEBHOOK_URL"], does: "Sends each new article to your email provider.", optional: true },
-  { name: "Image storage (Cloudflare R2)", keys: ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "NEXT_PUBLIC_IMAGE_HOST"], does: "Saves approved logos and serves them resized.", optional: true },
-];
 
 const SWITCHES: { name: string; key: string; on: () => boolean; does: string }[] = [
   { name: "Display ads", key: "NEXT_PUBLIC_ADS_ENABLED", on: () => process.env.NEXT_PUBLIC_ADS_ENABLED === "true", does: "Shows ads on eligible directory pages and articles. Needs a rebuild to change." },
@@ -41,6 +22,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const isAdmin = hasRole(me.role, "ADMIN");
   const people = isAdmin ? await prisma.user.findMany({ where: { role: { in: ["EDITOR", "ADMIN", "OWNER"] } }, orderBy: [{ role: "desc" }, { email: "asc" }], take: 200 }) : [];
   const set = (k: string) => Boolean(process.env[k]);
+  const problems = checkEnv();
   return (
     <div>
       <h1 className="text-3xl font-bold">Settings</h1>
@@ -75,6 +57,18 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             </tbody>
           </table>
         </div>
+        <h3 className="mt-6 text-xl font-bold">Configuration problems</h3>
+        {problems.length === 0 ? (
+          <p className="mt-2">None found.</p>
+        ) : (
+          <ul className="mt-2 list-disc space-y-1 pl-6">
+            {problems.map((p) => (
+              <li key={p.key + p.message}>
+                <strong>{p.level === "error" ? "Problem:" : "Check:"}</strong> {p.message}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="sw-h" className="mt-10">
