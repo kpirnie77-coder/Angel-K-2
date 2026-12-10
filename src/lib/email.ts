@@ -22,3 +22,15 @@ export async function sendMagicLink(to: string, url: string) {
     html: `<p>Use this link to sign in to IdahoLegal.org:</p><p><a href="${url}">Sign in to IdahoLegal.org</a></p><p>The link works once and expires in 24 hours. If you didn't ask for it, you can ignore this email.</p>`,
   });
 }
+
+/**
+ * Best-effort notification: a failed email is logged, never thrown, so it can't
+ * undo or break the action it reports on (claim approval, webhook handling…).
+ */
+export async function notify(m: { to: string; subject: string; text: string; html?: string }) {
+  try {
+    await sendEmail(m);
+  } catch (e) {
+    console.error(`[email] notification to ${m.to} failed: ${(e as Error).message}`);
+  }
+}

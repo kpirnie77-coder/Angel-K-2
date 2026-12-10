@@ -75,8 +75,12 @@ export async function commitRecord(db: PrismaClient, rec: NormalizedRecord, acto
   };
 
   if (existing) {
-    // Never resurrect a listing an admin unpublished; only fill fields.
-    await db.organization.update({ where: { id: existing.id }, data: { ...data, sourceRecords: { create: sourceData } } });
+    // Re-imports only add information: empty incoming values never overwrite stored ones,
+    // and status is untouched so an admin's unpublish decision sticks.
+    const fill = Object.fromEntries(
+      Object.entries(data).filter(([k, v]) => v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0) && !(k === "county" && v === "Unknown")),
+    );
+    await db.organization.update({ where: { id: existing.id }, data: { ...fill, sourceRecords: { create: sourceData } } });
     for (const [i, c] of categories.entries()) {
       await db.organizationCategory.upsert({
         where: { organizationId_categoryId: { organizationId: existing.id, categoryId: c.id } },

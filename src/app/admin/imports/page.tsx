@@ -14,7 +14,7 @@ export default async function Imports() {
       <ImportForm />
       <section aria-labelledby="jobs-h" className="mt-10">
         <h2 id="jobs-h" className="text-2xl font-bold">History</h2>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Import history table">
+        <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Import history table">
           <table className="mt-3 w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">Last 25 import jobs</caption>
             <thead><tr className="border-b-2 border-border"><th scope="col" className="py-2 pr-4">Source</th><th scope="col" className="py-2 pr-4">Started</th><th scope="col" className="py-2 pr-4">Status</th><th scope="col" className="py-2 pr-4">Seen</th><th scope="col" className="py-2 pr-4">Created</th><th scope="col" className="py-2 pr-4">Updated</th><th scope="col" className="py-2">Skipped</th></tr></thead>

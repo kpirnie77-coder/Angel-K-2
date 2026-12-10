@@ -9,7 +9,7 @@ export default async function Audit() {
   return (
     <div>
       <h1 className="text-3xl font-bold">Audit log</h1>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Audit log table">
+      <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Audit log table">
         <table className="mt-4 w-full min-w-[640px] text-left text-sm">
           <caption className="py-2 text-left text-muted-foreground">Latest 200 changes</caption>
           <thead><tr className="border-b-2 border-border"><th scope="col" className="py-2 pr-4">When</th><th scope="col" className="py-2 pr-4">Who</th><th scope="col" className="py-2 pr-4">Action</th><th scope="col" className="py-2">Record</th></tr></thead>

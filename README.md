@@ -22,3 +22,25 @@ Sign in at `/signin` with an address listed in `ADMIN_EMAILS` to get the admin r
 
 - `docs/CSV_FORMAT.md`: listing import columns and rules
 - `docs/APPENDICES.md`: Appendix A (geography), B (taxonomy), D (disclaimers)
+
+## Stripe (test mode)
+
+```bash
+STRIPE_SECRET_KEY=sk_test_… npm run stripe:setup   # prints the price IDs to add to .env
+stripe listen --forward-to localhost:3000/api/stripe/webhook   # prints STRIPE_WEBHOOK_SECRET
+```
+
+Webhook events: `checkout.session.completed`, `customer.subscription.updated`,
+`customer.subscription.deleted`, `invoice.payment_failed`. Enable the Customer Portal
+(cancel + update payment method) in the Stripe dashboard. Test card: `4242 4242 4242 4242`.
+
+The daily `/api/cron/stripe-reconcile` job (see `vercel.json`) ends placements that stay past due
+for more than 7 days. It requires `CRON_SECRET`.
+
+## Tests
+
+```bash
+npm test                                   # unit tests
+DATABASE_URL=… npm test                    # plus database integration tests (import rules, featured lifecycle)
+NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [sessionToken]
+```

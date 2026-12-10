@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HubTemplate } from "@/components/hub-template";
+import { FeaturedBlock } from "@/components/featured-block";
 import { resolvePlace } from "@/lib/directory";
 import { buildPlaceHub } from "@/lib/hubs";
 import { parsePage, redirectOrNotFound } from "@/lib/redirects";
@@ -31,8 +32,7 @@ export default async function Page(props: Props) {
   const { place, page, hub } = await load(props);
   if (page > hub.result.pages) notFound();
   return (
-    <HubTemplate
-      {...hub.result}
+    <HubTemplate featured={<FeaturedBlock scope={hub.scope} />}       {...hub.result}
       crumbs={hub.crumbs}
       title={hub.title}
       intro={hub.intro}

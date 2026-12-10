@@ -75,7 +75,7 @@ export default async function AdminDashboard() {
           Recent imports
         </h2>
         {jobs.length ? (
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Recent imports table">
+          <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Recent imports table">
           <table className="mt-3 w-full min-w-[560px] text-left text-sm">
             <caption className="sr-only">Five most recent import jobs</caption>
             <thead>

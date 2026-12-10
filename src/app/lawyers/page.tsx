@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HubTemplate } from "@/components/hub-template";
+import { FeaturedBlock } from "@/components/featured-block";
 import { STATE } from "@/lib/directory";
 import { buildPlaceHub } from "@/lib/hubs";
 import { parsePage } from "@/lib/redirects";
@@ -23,5 +24,5 @@ export default async function Page({ searchParams }: Props) {
   const page = parsePage((await searchParams).page);
   const hub = await buildPlaceHub(STATE, "lawyers", page);
   if (page > hub.result.pages) notFound();
-  return <HubTemplate {...hub.result} crumbs={hub.crumbs} title={hub.title} intro={hub.intro} listings={hub.result.items} linkGroups={hub.groups} pageHref={(p) => (p > 1 ? `/lawyers?page=${p}` : "/lawyers")} />;
+  return <HubTemplate featured={<FeaturedBlock scope={hub.scope} />} {...hub.result} crumbs={hub.crumbs} title={hub.title} intro={hub.intro} listings={hub.result.items} linkGroups={hub.groups} pageHref={(p) => (p > 1 ? `/lawyers?page=${p}` : "/lawyers")} />;
 }

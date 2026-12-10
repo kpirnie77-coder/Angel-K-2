@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireRole("EDITOR", "/admin");
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 md:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 md:grid-cols-[220px_minmax(0,1fr)]">
       <div className="space-y-4 rounded-lg bg-surface p-3 md:self-start">
         <p className="px-3 text-sm text-muted-foreground">
           Signed in as <span className="font-semibold text-foreground">{user.email}</span> ({user.role.toLowerCase()})

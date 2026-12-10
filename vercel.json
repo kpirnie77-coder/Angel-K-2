@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "crons": []
+  "crons": [{ "path": "/api/cron/stripe-reconcile", "schedule": "17 10 * * *" }]
 }

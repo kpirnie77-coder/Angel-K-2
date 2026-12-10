@@ -173,3 +173,50 @@ export async function importCsv(_prev: ImportState, fd: FormData): Promise<Impor
   revalidatePath("/", "layout");
   return { ok: true, message: `Import finished: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped, ${result.heldUnpublished} held unpublished as non-legal.`, result };
 }
+
+// ───────────── Claims & removals (Phase 2) ─────────────
+
+export async function decideClaim(fd: FormData) {
+  const user = await requireRole("EDITOR", "/admin/claims");
+  const id = String(fd.get("claimId"));
+  const decision = String(fd.get("decision"));
+  if (decision === "approve") {
+    const { approveClaim } = await import("@/app/owner-actions");
+    await approveClaim(id, user.id);
+  } else {
+    const claim = await prisma.claimRequest.update({ where: { id }, data: { status: "REJECTED", decidedAt: new Date() }, include: { user: true, organization: true } });
+    await audit({ actorId: user.id, action: "claim.reject", entityType: "Organization", entityId: claim.organizationId, after: { claimId: id } });
+    if (claim.user.email) {
+      const { notify: sendEmail } = await import("@/lib/email");
+      await sendEmail({ to: claim.user.email, subject: `About your claim for ${claim.organization.name}`, text: `We couldn't verify your claim for ${claim.organization.name}. Reply to this email with something that shows your connection to the practice (for example, an email from the firm's domain) and we'll take another look.` });
+    }
+  }
+  revalidatePath("/admin/claims");
+  redirect(`/admin/claims?msg=${decision === "approve" ? "approved" : "rejected"}`);
+}
+
+/** Undo an abusive removal within the 14-day window. */
+export async function restoreRemoval(fd: FormData) {
+  const user = await requireRole("ADMIN", "/admin/claims");
+  const id = String(fd.get("removalId"));
+  const r = await prisma.removalRequest.update({ where: { id }, data: { status: "REJECTED" } });
+  await prisma.organization.update({ where: { id: r.organizationId }, data: { status: "PUBLISHED", statusReason: null } });
+  await prisma.attorney.updateMany({ where: { organizationId: r.organizationId }, data: { status: "PUBLISHED" } });
+  await audit({ actorId: user.id, action: "removal.restore", entityType: "Organization", entityId: r.organizationId, after: { removalId: id } });
+  revalidatePath("/", "layout");
+  redirect("/admin/claims?msg=restored");
+}
+
+export async function endSlot(fd: FormData) {
+  const user = await requireRole("ADMIN", "/admin/subscriptions");
+  const id = String(fd.get("slotId"));
+  const slot = await prisma.featuredSlot.update({ where: { id }, data: { endsAt: new Date() } });
+  if (slot.organizationId) {
+    const { recomputeFeatured } = await import("@/lib/stripe-webhook");
+    await recomputeFeatured(prisma, slot.organizationId);
+  }
+  await audit({ actorId: user.id, action: "slot.end", entityType: "FeaturedSlot", entityId: id, after: { scope: `${slot.scopeType}:${slot.scopeId}` } });
+  // TODO(PHASE-5): prorated refund helper (>48h unavailability rule) and Stripe cancellation from here.
+  revalidatePath("/", "layout");
+  redirect("/admin/subscriptions?msg=ended");
+}

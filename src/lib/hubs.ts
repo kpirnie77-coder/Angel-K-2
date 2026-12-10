@@ -5,6 +5,7 @@ import type { LinkGroup } from "@/components/hub-template";
 import type { Crumb } from "@/components/breadcrumbs";
 import { isIndexable } from "@/lib/directory";
 import { prisma } from "@/lib/db";
+import type { Scope } from "@/lib/featured";
 
 const AUDIENCE_LABEL: Record<Audience, { noun: string; path: string; subject: string }> = {
   lawyers: { noun: "Lawyers", path: "/lawyers", subject: "attorneys and law firms" },
@@ -56,7 +57,11 @@ export async function buildPlaceHub(place: Place, audience: Audience, page: numb
   const crumbs = placeCrumbs(place, { name: label.noun, href: label.path });
   if (place.kind !== "state") crumbs.push({ name: place.name, href: path });
 
+  const scope: Scope | null =
+    place.kind === "city" ? { scopeType: "CITY", scopeId: place.slug } : place.kind === "county" ? { scopeType: "COUNTY", scopeId: place.slug } : place.kind === "state" && audience === "lawyers" ? { scopeType: "STATE", scopeId: "idaho" } : null;
+
   return {
+    scope,
     title,
     path,
     crumbs,
@@ -99,7 +104,13 @@ export async function buildCategoryHub(categorySlug: string, placeSlug: string |
   if (place.kind === "city") crumbs.push({ name: place.county.name, href: `/${category.slug}/${place.county.slug}` });
   if (place.kind !== "state") crumbs.push({ name: place.name, href: path });
 
+  const scope: Scope =
+    place.kind === "state"
+      ? { scopeType: "CATEGORY", scopeId: category.slug }
+      : { scopeType: place.kind === "city" ? "CATEGORY_CITY" : "CATEGORY_COUNTY", scopeId: `${category.slug}:${place.slug}` };
+
   return {
+    scope,
     category,
     place,
     title,

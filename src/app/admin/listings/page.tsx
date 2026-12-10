@@ -85,7 +85,7 @@ export default async function AdminListings({ searchParams }: Props) {
           <Button type="submit">Apply</Button>
         </fieldset>
 
-        <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Listings table">
+        <div className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Listings table">
           <table className="w-full min-w-[720px] text-left">
             <caption className="py-2 text-left text-muted-foreground">
               {total.toLocaleString()} {total === 1 ? "listing" : "listings"}, most recently updated first

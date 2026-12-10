@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HubTemplate } from "@/components/hub-template";
+import { FeaturedBlock } from "@/components/featured-block";
 import { buildCategoryHub } from "@/lib/hubs";
 import { parsePage, redirectOrNotFound } from "@/lib/redirects";
 import { pageMetadata } from "@/lib/seo";
@@ -28,5 +29,5 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function Page(props: Props) {
   const { page, hub } = await load(props);
   if (page > hub.result.pages) notFound();
-  return <HubTemplate {...hub.result} crumbs={hub.crumbs} title={hub.title} intro={hub.intro} listings={hub.result.items} linkGroups={hub.groups} faqs={hub.faqs} pageHref={(p) => (p > 1 ? `${hub.path}?page=${p}` : hub.path)} />;
+  return <HubTemplate featured={<FeaturedBlock scope={hub.scope} />} {...hub.result} crumbs={hub.crumbs} title={hub.title} intro={hub.intro} listings={hub.result.items} linkGroups={hub.groups} faqs={hub.faqs} pageHref={(p) => (p > 1 ? `${hub.path}?page=${p}` : hub.path)} />;
 }

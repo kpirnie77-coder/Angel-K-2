@@ -20,6 +20,20 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
    from the owner's CSV (`data/seed/listings.csv`, git-ignored).
 8. Build proceeds phase by phase; each phase is committed separately.
 
+## Build status
+
+- **Phase 1 (done):** schema and migrations, Appendix A/B/D, CSV import, hubs, listing pages, search,
+  sitemaps, JSON-LD, disclaimers, Auth.js, admin (dashboard, listings, imports, audit).
+- **Phase 2 (done):** Stripe setup script, Checkout, Portal, webhooks (idempotent), 3 slots per page with
+  checkout holds, round-robin rotation, waitlist, 7-day past-due grace with daily reconciliation,
+  `/advertise`, owner `/dashboard`, claim flow (instant when the email domain matches the firm's website,
+  otherwise admin review), removal requests (immediate unpublish, admin restore), admin Claims and
+  Subscriptions tabs. Claims were pulled forward from Phase 3 because buying requires an owner.
+- **Waiting on the owner:** the seed CSV (`data/seed/listings.csv`), Stripe test keys, Resend key,
+  Google OAuth credentials, Vercel and Neon/Supabase project.
+- **Phase 3 next:** ISB roster adapter, firm-website enrichment, Google Places / Yelp behind flags,
+  fuzzy dedupe + merge UI, import preview/rollback, 14-day purge job, owner edit requests, leads.
+
 ## Commands
 
 ```bash
@@ -44,6 +58,9 @@ NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [admi
 - Prisma: the `searchVector` column is maintained by a trigger (see the `*_search` migration).
   After changing `schema.prisma`, generate the migration with `prisma migrate diff` and check for drift.
 - TypeScript is pinned to 5.x; Next 15 doesn't support TS 6's side-effect import checks.
+- Notifications use `notify()` (best-effort). Only sign-in links use `sendEmail()`, which throws.
+- Slot queries go through helpers in `lib/featured.ts`; pass `now` through for testable time.
+- Wrap wide tables in `relative overflow-x-auto` with `tabIndex={0} role="region" aria-label`.
 
 ---
 

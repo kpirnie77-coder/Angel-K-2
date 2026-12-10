@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SearchForm } from "@/components/search-form";
+import { FeaturedBlock } from "@/components/featured-block";
 import { ButtonLink } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { topCities } from "@/lib/directory";
@@ -42,7 +43,7 @@ export default async function HomePage() {
       </section>
 
       <div className="mx-auto max-w-6xl space-y-14 px-4 py-12">
-        {/* TODO(PHASE-2): statewide featured rail renders here. */}
+        <FeaturedBlock scope={{ scopeType: "STATE", scopeId: "idaho" }} />
 
         <section aria-labelledby="cities-heading">
           <h2 id="cities-heading" className="text-2xl font-bold">
