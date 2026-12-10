@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const SWITCHES: { name: string; key: string; on: () => boolean; does: string }[] = [
   { name: "Display ads", key: "NEXT_PUBLIC_ADS_ENABLED", on: () => process.env.NEXT_PUBLIC_ADS_ENABLED === "true", does: "Shows ads on eligible directory pages and articles. Needs a rebuild to change." },
-  { name: "Third-party ratings", key: "SHOW_THIRD_PARTY_RATINGS", on: () => process.env.SHOW_THIRD_PARTY_RATINGS === "true", does: "Shows live Google ratings on matched listings (Yelp ratings wait for its official logo files)." },
+  { name: "Third-party ratings", key: "SHOW_THIRD_PARTY_RATINGS", on: () => process.env.SHOW_THIRD_PARTY_RATINGS === "true", does: "Shows live Google and Yelp ratings on matched listings, with each site's official branding." },
   { name: "Visitor reviews", key: "FIRST_PARTY_REVIEWS", on: () => process.env.FIRST_PARTY_REVIEWS === "true", does: "Lets visitors write reviews (verified by email, moderated before publishing)." },
   { name: "Email newsletter", key: "NEWSLETTER_ENABLED", on: () => process.env.NEWSLETTER_ENABLED === "true", does: "Shows the newsletter signup on the blog and emails each new article to confirmed subscribers. Needs MAILING_ADDRESS." },
   { name: "Annual price", key: "FEATURE_ANNUAL_PRICE", on: () => process.env.FEATURE_ANNUAL_PRICE === "true", does: "Offers the $500/year featured plan." },

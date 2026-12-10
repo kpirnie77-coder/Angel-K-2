@@ -7,6 +7,16 @@ import { flags } from "@/lib/flags";
  * Shown only when SHOW_THIRD_PARTY_RATINGS=true, each with its source's attribution and link,
  * and never emitted as AggregateRating structured data.
  */
+/**
+ * Yelp's official star image for a rating (Yelp requires its branded stars; generic stars are
+ * not allowed). Files are Yelp's "Review Ribbon" desktop 20 px set, unmodified, renamed by value.
+ */
+export function yelpStars(rating: number) {
+  const r = Math.min(5, Math.max(0, Math.round(rating * 2) / 2));
+  const name = String(r).replace(".", "_");
+  return { value: r, src: `/brand/yelp/stars_${name}@1x.png`, src2x: `/brand/yelp/stars_${name}@2x.png` };
+}
+
 export type LiveRating = { source: "Google" | "Yelp"; rating: number; count: number; url: string };
 
 export async function liveRatings(profiles: { sourceName: string; sourceId: string | null; url: string }[]): Promise<LiveRating[]> {

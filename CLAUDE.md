@@ -117,14 +117,15 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
 - **Owner decisions (2026-12-10):** newsletter on at launch (`NEWSLETTER_ENABLED=true`, `MAILING_ADDRESS` = Strategic Angel,
   1795 W Broadway, Box 366, Idaho Falls, Idaho 83402; set in Vercel, documented in `.env.example` and `docs/DEPLOY.md`).
   Appendix D approved by an Idaho-licensed attorney (recorded in `docs/APPENDICES.md`; `/privacy` and `/terms` still need review).
-- **Brand assets and feeds (2026-12-10):** Google's official Google Maps logo (unmodified, from its attribution zip) is in
-  `public/brand/google-maps/` and used by `components/ratings-elsewhere.tsx` per Google's size, clear-space and label rules.
+- **Brand assets and feeds (2026-12-10):** official, unmodified brand files in `public/brand/`: Google Maps logo (Google's
+  attribution zip) and Yelp logo (`yelp_logos.zip`) plus Yelp's branded stars (`ReviewRibbon_v2.zip`, 20 px desktop set,
+  renamed `stars_<value>@1x/2x.png`; `yelpStars()` in `lib/ratings.ts` picks one). `components/ratings-elsewhere.tsx`
+  follows Google's size, clear-space and label rules and Yelp's display requirements (branded stars beside the count,
+  logo linking to the business's Yelp page, "Read reviews" link, never blended with other ratings).
   Topic feeds now include the Idaho State Bar (`isb.idaho.gov/feed/`) and Legislature (`legislature.idaho.gov/feed/`), each
   with an `exclude` pattern (`keepItem`) so member events and meeting notices never become topics. The Idaho Supreme
   Court has no feed (its opinions come through CourtListener).
-- **Still open (`TODO(POST-LAUNCH)`):** Yelp's official logo and star files (terms.yelp.com and s3-media0.fl.yelpcdn.com
-  aren't reachable from the build sandbox; Yelp ratings stay off via `YELP_ASSETS_READY` until they're added),
-  Census lat/lng (blocked hosts in the build sandbox), attorney review of `/privacy` and `/terms`.
+- **Still open (`TODO(POST-LAUNCH)`):** Census lat/lng (blocked hosts in the build sandbox), attorney review of `/privacy` and `/terms`.
 
 ## Commands
 

@@ -133,11 +133,8 @@ Check: Vercel → **Cron Jobs** → **Run** on each; the response is JSON with c
 - **Blog drafts**: `ANTHROPIC_API_KEY`. Drafts always wait for approval in Admin → Blog.
 - **Google Places / Yelp matching**: `GOOGLE_PLACES_API_KEY` (restrict it to the Places API and to
   Vercel's server), `YELP_API_KEY`. Ratings stay hidden until you set
-  `SHOW_THIRD_PARTY_RATINGS=true`. Google's official Google Maps logo is in place (`public/brand/google-maps/`), so
-  Google ratings can go on. Yelp ratings stay off even then until Yelp's official logo and star files are added: get
-  them from Yelp's display requirements (terms.yelp.com/developers/display_requirements) and its logo bundle
-  (`yelp_logos.zip`, linked from yelp.com/brand), put them in `public/brand/yelp/`, and set `YELP_ASSETS_READY` in
-  `src/components/ratings-elsewhere.tsx`.
+  `SHOW_THIRD_PARTY_RATINGS=true`. Google's and Yelp's official brand files are in place (`public/brand/`), so both
+  can go on together.
 - **IndexNow**: `INDEXNOW_KEY` (any 8–128 hex characters); the key file is served automatically.
 - **Ads**: see "Before turning on ads" below.
 - **Email newsletter** (built in, on at launch): set these two in Vercel (Production), then redeploy:
