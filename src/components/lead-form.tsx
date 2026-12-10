@@ -3,10 +3,11 @@
 import { ActionForm, CheckboxField, type ActionState } from "@/components/action-form";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { LEAD_FORM_CONSENT } from "@/data/disclaimers";
+import { track } from "@/lib/analytics";
 
 export function LeadForm({ action, providerName }: { action: (s: ActionState, fd: FormData) => Promise<ActionState>; providerName: string }) {
   return (
-    <ActionForm action={action} submitLabel={`Send to ${providerName}`} pendingLabel="Sending…" hideOnSuccess labels={{ name: "Your name", email: "Email", phone: "Phone", message: "Message", consent: "Consent" }}>
+    <ActionForm action={action} submitLabel={`Send to ${providerName}`} pendingLabel="Sending…" hideOnSuccess onSuccess={() => track("lead_submit", { page_path: location.pathname })} labels={{ name: "Your name", email: "Email", phone: "Phone", message: "Message", consent: "Consent" }}>
       {({ errors, values }) => (
         <>
           <Field id="name" label="Your name" required error={errors.name}>

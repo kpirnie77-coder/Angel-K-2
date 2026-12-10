@@ -44,7 +44,7 @@ export default async function AdminDashboard() {
           <Kpi label="Featured MRR" value={usd(mrr._sum.monthlyAmountCents ?? 0)} />
           <Kpi label="Active subscriptions" value={activeSubs.toLocaleString()} />
           <Kpi label="Leads, last 7 days" value={leads.toLocaleString()} />
-          {/* TODO(PHASE-5): GA4 Data API and Search Console API. */}
+          {/* TODO(POST-LAUNCH): GA4 Data API and Search Console API. */}
           <Kpi label="Organic sessions" value="—" note="Connects to GA4 in Phase 5" />
           <Kpi label="Indexed pages" value="—" note="Connects to Search Console in Phase 5" />
           <Kpi label="Blog posts this month" value={posts.toLocaleString()} />

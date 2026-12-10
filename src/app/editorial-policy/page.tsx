@@ -1,5 +1,6 @@
 import { StaticPage } from "@/components/static-page";
 import { pageMetadata } from "@/lib/seo";
+import { REJECT_REASONS } from "@/lib/reviews";
 
 export const metadata = pageMetadata({ title: "Editorial Policy", description: "How IdahoLegal.org sources listings, writes and reviews articles, uses AI tools, cites Idaho law and corrects mistakes.", path: "/editorial-policy" });
 
@@ -23,6 +24,22 @@ export default function Page() {
         <li>Articles about legislation, rule changes or Idaho case law are reviewed by an Idaho-licensed attorney, who is credited by name.</li>
         <li>Articles give general information, not legal advice, and point readers to an Idaho lawyer for advice about their situation.</li>
       </ul>
+      <h2 id="reviews">Visitor reviews</h2>
+      <p>When visitor reviews are turned on, anyone can review a provider they have dealt with. Our rules:</p>
+      <ul>
+        <li>Reviewers confirm their email address before a review is considered. We never show or share that address.</li>
+        <li>A person reads every review before it is published. We publish it exactly as written or not at all: we never edit a review&apos;s words, and providers cannot pay to change, hide or remove one.</li>
+        <li>Each provider can post one public response to each review.</li>
+        <li>We show each review&apos;s rating as written. We don&apos;t calculate average scores or mark up ratings for search engines.</li>
+        <li>Reviews are the reviewer&apos;s opinion, not ours, and are not endorsements.</li>
+      </ul>
+      <p>We reject or take down a review only for one of these reasons:</p>
+      <ul>
+        {REJECT_REASONS.map((r) => (
+          <li key={r}>{r}.</li>
+        ))}
+      </ul>
+      <p>To report a review that breaks these rules, use the contact form and choose &ldquo;Report a review&rdquo;.</p>
       <h2>Corrections</h2>
       <p>If we get something wrong, contact us. We correct errors promptly and note significant corrections on the article.</p>
     </StaticPage>

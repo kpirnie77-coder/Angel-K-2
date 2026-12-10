@@ -10,6 +10,8 @@ import { hoursText } from "@/lib/edit-requests";
 import { formatPhone } from "@/lib/normalize";
 import { EditRequestForm } from "./edit-request-form";
 import { AddListingForm } from "./add-listing-form";
+import { ReviewResponseForm } from "./review-response-form";
+import { respondToReviewAction } from "@/app/review-actions";
 
 export const metadata: Metadata = { title: "Your dashboard", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -33,6 +35,7 @@ export default async function Dashboard({ searchParams }: Props) {
         _count: { select: { leads: { where: { createdAt: { gte: monthAgo } } } } },
         leads: { orderBy: { createdAt: "desc" }, take: 10 },
         editRequests: { where: { status: "PENDING" }, select: { id: true } },
+        reviews: { where: { source: "FIRST_PARTY", moderationStatus: "APPROVED" }, orderBy: { publishedAt: "desc" }, take: 20 },
       },
     }),
     prisma.claimRequest.findMany({ where: { userId: user.id, status: "PENDING" }, include: { organization: { select: { name: true, slug: true } } } }),
@@ -145,6 +148,33 @@ export default async function Dashboard({ searchParams }: Props) {
           </ul>
         )}
       </section>
+
+      {listings.some((l) => l.reviews.length) ? (
+        <section aria-labelledby="reviews-h" className="mt-10">
+          <h2 id="reviews-h" className="text-2xl font-bold">Visitor reviews</h2>
+          <p className="mt-1 text-muted-foreground">Published reviews of your listings. You can post one public response to each; reviews themselves can&apos;t be edited or removed on request, but you can report one that breaks the <Link href="/editorial-policy#reviews" className="link">review policy</Link> through the <Link href="/contact" className="link">contact form</Link>.</p>
+          <ul className="mt-4 space-y-4">
+            {listings.flatMap((l) =>
+              l.reviews.map((r) => (
+                <li key={r.id} className="rounded-lg border border-border p-4">
+                  <h3 className="text-lg font-bold">{r.rating} out of 5 for {l.name}, by {r.authorDisplayName}</h3>
+                  <p className="mt-2 whitespace-pre-line">{r.body}</p>
+                  {r.ownerResponse ? (
+                    <div className="mt-3 border-l-4 border-border pl-3">
+                      <p className="text-sm font-semibold">Your response</p>
+                      <p className="mt-1 whitespace-pre-line">{r.ownerResponse}</p>
+                    </div>
+                  ) : (
+                    <div className="mt-3">
+                      <ReviewResponseForm reviewId={r.id} author={r.authorDisplayName} action={respondToReviewAction.bind(null, r.id)} />
+                    </div>
+                  )}
+                </li>
+              )),
+            )}
+          </ul>
+        </section>
+      ) : null}
 
       {claims.length ? (
         <section aria-labelledby="claims-h" className="mt-10">

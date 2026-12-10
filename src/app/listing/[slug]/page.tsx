@@ -1,4 +1,5 @@
 import { LeadForm } from "@/components/lead-form";
+import { ReviewsSection } from "@/components/reviews/reviews-section";
 import { sendLead } from "@/app/lead-actions";
 import { Suspense } from "react";
 import { RatingsElsewhere } from "@/components/ratings-elsewhere";
@@ -234,6 +235,8 @@ function OrgProfile({ org }: { org: OrgData }) {
               </div>
             </section>
           ) : null}
+
+          {org.status === "PUBLISHED" ? <ReviewsSection org={{ id: org.id, name: org.name }} /> : null}
 
           <aside aria-label="Disclaimer" className="rounded-lg border border-border bg-surface p-4 text-sm">
             <p>{LISTING_DISCLAIMER}</p>

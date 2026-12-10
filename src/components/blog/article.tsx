@@ -7,6 +7,8 @@ import { sourcesOf } from "@/lib/blog/posts";
 import { SITE_NAME } from "@/lib/seo";
 import { siteUrl } from "@/lib/utils";
 import { Markdown } from "./markdown";
+import { AdSlot } from "@/components/ads/ad-slot";
+import { flags } from "@/lib/flags";
 
 export const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Boise" });
 
@@ -107,6 +109,7 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
       <div className="mt-8">
         <Markdown source={post.bodyMdx} />
       </div>
+      {!preview && flags.adsEnabled() ? <AdSlot variant="in-article" /> : null}
 
       {sources.length ? (
         <section aria-labelledby="sources-h" className="mt-10">

@@ -1,12 +1,11 @@
 "use server";
 
-import { createHash } from "node:crypto";
-import { headers } from "next/headers";
 import { z } from "zod";
 import type { ActionState } from "@/components/action-form";
 import { prisma } from "@/lib/db";
 import { notify } from "@/lib/email";
 import { siteUrl } from "@/lib/utils";
+import { requestIpHash } from "@/lib/client-ip";
 
 const LeadSchema = z.object({
   name: z.string().trim().min(1, "Enter your name.").max(120),
@@ -34,9 +33,7 @@ export async function sendLead(organizationId: string, _prev: ActionState, fd: F
   const org = await prisma.organization.findUnique({ where: { id: organizationId }, include: { claimedBy: { select: { email: true } } } });
   if (!org || org.status !== "PUBLISHED" || !org.isClaimed || !org.claimedBy?.email) return { message: "This provider isn't accepting messages through IdahoLegal.org. Use the phone number or website on the listing.", values: values(fd) };
 
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? "unknown";
-  const ipHash = createHash("sha256").update(`${process.env.AUTH_SECRET ?? ""}:${ip}`).digest("hex");
+  const ipHash = await requestIpHash();
   const recent = await prisma.lead.count({ where: { ipHash, createdAt: { gt: new Date(Date.now() - 3600_000) } } });
   if (recent >= 5) return { message: "You've sent several messages in the last hour. Please try again later, or call the provider directly.", values: values(fd) };
 

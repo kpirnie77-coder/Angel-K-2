@@ -337,13 +337,38 @@ model Review {
   authorDisplayName String
   rating            Int
   body              String?
-  publishedAt       DateTime
+  /// Set when the review is approved; null while it waits.
+  publishedAt       DateTime?
   isVerifiedAuthor  Boolean          @default(false)
   moderationStatus  ModerationStatus @default(PENDING)
   moderationNotes   String?
   ownerResponse     String?
+  ownerResponseAt   DateTime?
+  /// First-party reviews only. Never shown publicly.
+  authorEmail       String?
+  verifyToken       String?          @unique
+  verifiedAt        DateTime?
+  ipHash            String?
+  moderatedById     String?
+  createdAt         DateTime         @default(now())
 
   @@index([organizationId, source])
+  @@index([moderationStatus, verifiedAt])
+}
+
+/// Messages from the /contact form.
+model ContactMessage {
+  id          String    @id @default(cuid())
+  name        String
+  email       String
+  topic       String
+  message     String
+  ipHash      String?
+  createdAt   DateTime  @default(now())
+  handledAt   DateTime?
+  handledById String?
+
+  @@index([handledAt, createdAt])
 }
 
 model Lead {

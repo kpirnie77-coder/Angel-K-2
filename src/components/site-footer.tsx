@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { SITE_DISCLAIMER } from "@/data/disclaimers";
+import { CookieSettingsButton } from "@/components/analytics/consent-banner";
+import { trackingConfigured } from "@/lib/consent";
 
 const GROUPS = [
   { title: "Directory", links: [["/lawyers", "Lawyers by location"], ["/#practice-areas", "Practice areas"], ["/law-firms", "Law firms"], ["/legal-services", "Legal services"], ["/search", "Search"]] },
@@ -24,6 +26,11 @@ export function SiteFooter() {
                     </Link>
                   </li>
                 ))}
+                {g.title === "Legal" && trackingConfigured() ? (
+                  <li>
+                    <CookieSettingsButton />
+                  </li>
+                ) : null}
               </ul>
             </nav>
           ))}

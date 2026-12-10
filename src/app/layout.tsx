@@ -5,6 +5,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { JsonLd } from "@/components/json-ld";
 import { themeInitScript } from "@/components/theme-toggle";
 import { siteJsonLd, SITE_NAME } from "@/lib/seo";
+import { consentInitScript, trackingConfigured } from "@/lib/consent";
+import { SiteAnalytics } from "@/components/analytics/analytics";
+import { ConsentBanner } from "@/components/analytics/consent-banner";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://idaholegal.org"),
@@ -25,6 +28,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-US" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* Consent Mode defaults must exist before any Google tag loads. */}
+        {trackingConfigured() ? <script dangerouslySetInnerHTML={{ __html: consentInitScript }} /> : null}
       </head>
       <body className="flex min-h-screen flex-col">
         <a
@@ -33,12 +38,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to main content
         </a>
+        {trackingConfigured() ? <ConsentBanner /> : null}
         <SiteHeader />
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>
         <SiteFooter />
         <JsonLd data={siteJsonLd()} />
+        <SiteAnalytics vercel={process.env.VERCEL === "1"} />
       </body>
     </html>
   );

@@ -16,7 +16,7 @@ export async function RatingsElsewhere({ profiles }: { profiles: { sourceName: s
       <ul className="mt-2 space-y-2">
         {ratings.map((r) => (
           <li key={r.source}>
-            {/* TODO(PHASE-5): swap the text attributions for Google's and Yelp's official brand assets. */}
+            {/* TODO(POST-LAUNCH): swap the text attributions for Google's and Yelp's official brand assets. */}
             <span className="font-semibold">{r.source === "Google" ? "Google" : "Yelp"}</span>: {r.rating.toFixed(1)} out of 5 from {r.count.toLocaleString("en-US")} reviews.{" "}
             <a href={r.url} className="link" rel="nofollow noopener">
               Read reviews on {r.source}

@@ -16,6 +16,7 @@ export function ActionForm({
   pendingLabel = "Sending…",
   labels = {},
   hideOnSuccess = false,
+  onSuccess,
   children,
 }: {
   action: (s: ActionState, fd: FormData) => Promise<ActionState>;
@@ -23,12 +24,16 @@ export function ActionForm({
   pendingLabel?: string;
   labels?: Record<string, string>;
   hideOnSuccess?: boolean;
+  /** Called once after each successful submit (e.g. to record an analytics event). */
+  onSuccess?: () => void;
   children: (state: { errors: Record<string, string>; values: Record<string, string> }) => React.ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (state.message) ref.current?.focus();
+    if (state.ok) onSuccess?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   const errors = state.errors ?? {};
   const summary = state.message ? (

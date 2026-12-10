@@ -35,7 +35,7 @@ export const INTERNAL_LINKS = { min: 2, max: 3 };
  * RSS/Atom feeds the topic finder reads (politely: robots.txt, identified user
  * agent). Add more with BLOG_TOPIC_FEEDS="name|url|category,…". Google News is
  * deliberately not here: its terms don't allow automated collection.
- * TODO(PHASE-5): confirm the Legislature and ISB publish feeds and add them.
+ * TODO(POST-LAUNCH): confirm the Legislature and ISB publish feeds and add them.
  */
 export const TOPIC_FEEDS: { name: string; url: string; category: string }[] = [
   { name: "CourtListener: Idaho Supreme Court", url: "https://www.courtlistener.com/feed/court/idaho/", category: "idaho-case-law" },

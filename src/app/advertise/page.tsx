@@ -193,7 +193,7 @@ export default async function AdvertisePage({ searchParams }: Props) {
                         </fieldset>
                       ) : null}
                       <p className="text-base">You&apos;ll enter payment details on Stripe&apos;s secure checkout page. {annual ? "" : "$50 is charged today and every month until you cancel."}</p>
-                      <Button type="submit" size="lg" data-gtag="featured_purchase">
+                      <Button type="submit" size="lg" data-gtag="begin_checkout">
                         Continue to secure checkout
                       </Button>
                     </form>

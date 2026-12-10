@@ -8,6 +8,10 @@ import { bareCounty, type ListingSummary, type Place } from "@/lib/directory";
 import { prisma } from "@/lib/db";
 import { formatPhone } from "@/lib/normalize";
 import { siteUrl, pluralize } from "@/lib/utils";
+import { AdSlot } from "@/components/ads/ad-slot";
+import { hubAdSlots } from "@/lib/ads";
+import { LandingBlock } from "@/components/landing-block";
+import { LANDING_PAGES } from "@/data/landing-pages";
 
 export type LinkGroup = { title: string; links: { href: string; label: string; count?: number }[] };
 
@@ -41,6 +45,8 @@ export function HubTemplate({
   emptyMessage?: string;
 }) {
   const path = crumbs.at(-1)!.href;
+  // Ad landing pages keep a single call to action, so no display ads there.
+  const ads = LANDING_PAGES[path] ? new Set() : hubAdSlots(listings.length);
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
       <Breadcrumbs items={crumbs} />
@@ -50,19 +56,22 @@ export function HubTemplate({
           <p key={p}>{p}</p>
         ))}
       </div>
+      <LandingBlock path={path} />
+      {ads.has("leaderboard") ? <AdSlot variant="leaderboard" /> : null}
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div>
           {featured}
           <section aria-labelledby="results-heading">
-            <h2 id="results-heading" className="text-2xl font-bold">
+            <h2 id="results-heading" tabIndex={-1} className="text-2xl font-bold focus:outline-none">
               Listings <span className="text-base font-normal text-muted-foreground">({pluralize(total, "result")}{pages > 1 ? `, page ${page} of ${pages}` : ""})</span>
             </h2>
             {listings.length ? (
               <ul className="mt-4 space-y-3">
-                {listings.map((o) => (
+                {listings.map((o, i) => (
                   <li key={o.id}>
                     <ListingCard org={o} />
+                    {i === 4 && ads.has("in-article") ? <AdSlot variant="in-article" /> : null}
                   </li>
                 ))}
               </ul>
@@ -96,6 +105,7 @@ export function HubTemplate({
               </ul>
             </nav>
           ))}
+          {ads.has("sidebar") ? <AdSlot variant="sidebar" /> : null}
         </aside>
       </div>
 
@@ -115,6 +125,7 @@ export function HubTemplate({
           <JsonLd data={faqJsonLd(faqs)} />
         </section>
       ) : null}
+      {ads.has("footer") ? <AdSlot variant="footer" /> : null}
 
       {listings.length ? (
         <JsonLd

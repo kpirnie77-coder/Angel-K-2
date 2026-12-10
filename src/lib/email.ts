@@ -9,7 +9,7 @@ export async function sendEmail({ to, subject, text, html }: { to: string; subje
     console.info(`\n[email:dev] to=${to}\nsubject: ${subject}\n${text}\n`);
     return;
   }
-  // TODO(PHASE-5): move templates to React Email components.
+  // TODO(POST-LAUNCH): move templates to React Email components.
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: from(), to, subject, text, html });
   if (error) throw new Error(`Resend: ${error.message}`);
 }

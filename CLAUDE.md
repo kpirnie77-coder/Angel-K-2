@@ -55,7 +55,22 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
   automated roster use. Confirm whether the Legislature and ISB publish feeds (TODO in `data/blog-sources.ts`).
 - **Google Indexing API is not used:** Google limits it to job-posting and livestream pages, so blog posts rely
   on sitemap-blog (real lastmod) and IndexNow instead.
-- **Phase 5 next:** ad slots, consent mode, ads.txt, GA4 events, Lighthouse, 404/500, redirects and settings admin.
+- **Phase 5 (done):** ad slots (`components/ads/ad-slot.tsx`, reserved sizes, load after `window.load` + IntersectionObserver,
+  `lib/ads.ts`: hubs only, none under 3 listings, never more ads than listings, none on listings, landing pages, `/advertise`,
+  checkout, dashboard, claim, legal pages or admin); Consent Mode v2 (`lib/consent.ts`, denied by default in the EEA, UK and CH
+  via the `geo` cookie from middleware; own accessible banner plus "Cookie settings" in the footer and on `/privacy`; GPC turns off
+  ad personalization); `/ads.txt`; GA4 events `lead_submit`, `call_click`, `begin_checkout`, `featured_purchase` (`lib/analytics.ts`,
+  `data-gtag` attributes); Vercel Analytics only on Vercel; landing blocks for `/personal-injury/boise` and `/dui-defense/idaho-falls`
+  (`data/landing-pages.ts`, one CTA); 404, error and global-error pages; Admin → Redirects (`saveRedirect` collapses chains,
+  refuses loops) served as 301s by Node-runtime middleware with a 60-second cache; Admin → Settings (integration status without
+  values, switches, roles); first-party reviews behind `FIRST_PARTY_REVIEWS` (`lib/reviews.ts`: email confirmation, moderation with
+  published reasons, never edited, one owner response, no averages or AggregateRating, stale ones purged daily); contact form with
+  an admin inbox (Admin → Leads & messages). Lighthouse (mobile) on `/`, `/lawyers/boise`, a listing and a post: performance 95–98,
+  accessibility, best practices and SEO 100, CLS 0.
+- **Consent banner is self-built.** Google requires a Google-certified CMP to serve ads in the EEA, UK and Switzerland. Before
+  turning ads on there, enable Google's own Privacy & messaging CMP (or another certified one) and remove our banner for those regions.
+- **Post-launch (`TODO(POST-LAUNCH)`):** official Google/Yelp brand assets, prorated-refund automation, GA4 Data and Search Console
+  KPIs, Census lat/lng, logo copy to R2, React Email templates, Legislature/ISB feeds, attorney sign-off on Appendix D.
 
 ## Commands
 
@@ -77,7 +92,7 @@ NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [admi
   `aria-describedby`). Echo submitted values back on error, because React 19 resets forms after actions.
 - Never add a route outside the URL contract in spec §4. Slug changes must create a `Redirect` row.
 - Programmatic pages with fewer than 3 published listings: `noindex, follow`, and left out of sitemaps (`INDEX_THRESHOLD`).
-- Mark deferred work `// TODO(PHASE-N): …`.
+- Mark deferred work `// TODO(POST-LAUNCH): …` (all five build phases are done).
 - Prisma: the `searchVector` column is maintained by a trigger (see the `*_search` migration).
   After changing `schema.prisma`, generate the migration with `prisma migrate diff` and check for drift.
 - TypeScript is pinned to 5.x; Next 15 doesn't support TS 6's side-effect import checks.

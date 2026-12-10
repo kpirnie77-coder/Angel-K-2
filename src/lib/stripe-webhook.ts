@@ -166,7 +166,7 @@ async function apply(db: PrismaClient, event: Stripe.Event, deps: WebhookDeps) {
 
       const owner = await ownerEmail(db, organizationId);
       if (!slotId) {
-        // TODO(PHASE-5): automate the refund for this edge case.
+        // TODO(POST-LAUNCH): automate the refund for this edge case.
         const admin = (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim();
         if (admin) await deps.sendEmail({ to: admin, subject: "Action needed: paid featured listing has no free position", text: `Subscription ${subId} for ${owner.name} completed checkout but all positions in ${scopeType}:${scopeId} were taken. Refund or move it from Admin → Subscriptions.` });
       } else if (owner.email) {

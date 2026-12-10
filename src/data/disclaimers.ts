@@ -3,7 +3,7 @@
  *
  * Plain-language copy reused across templates. Edit here, not inline, so every
  * page stays consistent. Wording is drafted for review by an Idaho-licensed
- * attorney before launch (TODO(PHASE-5): record reviewer + date in docs/APPENDICES.md).
+ * attorney before launch (TODO(POST-LAUNCH): record reviewer + date in docs/APPENDICES.md).
  */
 
 export const SITE_DISCLAIMER =
