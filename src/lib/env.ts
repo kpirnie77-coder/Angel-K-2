@@ -25,6 +25,7 @@ export const INTEGRATIONS: Integration[] = [
   { name: "Google ads (AdSense)", keys: ["NEXT_PUBLIC_ADSENSE_CLIENT"], does: "Display ads and ads.txt.", optional: true },
   { name: "IndexNow", keys: ["INDEXNOW_KEY"], does: "Tells Bing and others about new articles.", optional: true },
   { name: "Newsletter webhook", keys: ["NEWSLETTER_WEBHOOK_URL"], does: "Sends each new article to your email provider.", optional: true },
+  { name: "Newsletter (built in)", keys: ["MAILING_ADDRESS"], does: "Double opt-in signup and one email per new article (with NEWSLETTER_ENABLED=true). The postal address appears in every newsletter, as US law requires.", optional: true },
   { name: "Image storage (Cloudflare R2)", keys: ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "NEXT_PUBLIC_IMAGE_HOST"], does: "Saves approved logos and serves them resized.", optional: true },
 ];
 
@@ -94,6 +95,11 @@ export function checkEnv(env: Env = process.env, production = env.NODE_ENV === "
   if (v("NEWSLETTER_WEBHOOK_URL") && !isUrl(v("NEWSLETTER_WEBHOOK_URL"), production)) err("NEWSLETTER_WEBHOOK_URL", "NEWSLETTER_WEBHOOK_URL must be an https:// address.");
   if (v("NEWSLETTER_WEBHOOK_URL") && !v("NEWSLETTER_WEBHOOK_SECRET")) warn("NEWSLETTER_WEBHOOK_SECRET", "The newsletter webhook has no signing secret.");
   if (v("LANDING_PHONE") && v("LANDING_PHONE").replace(/\D/g, "").length < 10) err("LANDING_PHONE", "LANDING_PHONE must be a full phone number.");
+  if (v("NEWSLETTER_ENABLED") === "true") {
+    if (!v("MAILING_ADDRESS")) err("MAILING_ADDRESS", "The newsletter is switched on but MAILING_ADDRESS (a postal address for every newsletter) is not set, so signup stays hidden.");
+    if (!v("RESEND_API_KEY")) err("RESEND_API_KEY", "The newsletter is switched on but email isn't set up (RESEND_API_KEY).");
+    if (v("NEWSLETTER_WEBHOOK_URL")) warn("NEWSLETTER_WEBHOOK_URL", "Both the built-in newsletter and the newsletter webhook are on: subscribers of both lists get each article.");
+  }
   if (v("SHOW_THIRD_PARTY_RATINGS") === "true") warn("SHOW_THIRD_PARTY_RATINGS", "Third-party ratings are on: confirm the official Google and Yelp brand assets are in place.");
   return out;
 }

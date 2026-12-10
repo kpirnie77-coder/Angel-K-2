@@ -10,6 +10,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/subscriptions", label: "Subscriptions" },
   { href: "/admin/reviews", label: "Reviews" },
   { href: "/admin/leads", label: "Leads & messages" },
+  { href: "/admin/privacy", label: "Privacy requests" },
   { href: "/admin/blog", label: "Blog" },
   { href: "/admin/redirects", label: "Redirects" },
   { href: "/admin/audit", label: "Audit log" },

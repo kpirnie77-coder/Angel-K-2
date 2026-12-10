@@ -5,6 +5,7 @@ import { slugify } from "@/lib/normalize";
 import { locationHubs, practiceAreaHubs } from "@/lib/sitemap";
 import { siteUrl } from "@/lib/utils";
 import type { Fetcher } from "@/lib/enrich/http";
+import { sendIssue, type SendBatch } from "@/lib/newsletter";
 import { blocking, citationKeys, validateDraft, type BlogSource, type Check } from "./validate";
 
 export type StoredSource = BlogSource & { retrievedAt?: string | null };
@@ -56,7 +57,7 @@ export async function uniquePostSlug(db: PrismaClient | Prisma.TransactionClient
 
 // ───────────── Publishing ─────────────
 
-export type PublishHooks = { fetcher?: Fetcher };
+export type PublishHooks = { fetcher?: Fetcher; sendBatch?: SendBatch };
 
 /** Tell IndexNow (Bing, Yandex, Seznam…) about a new or changed URL. Needs INDEXNOW_KEY. */
 export async function pingIndexNow(urls: string[], hooks: PublishHooks = {}) {
@@ -102,6 +103,12 @@ export async function announce(db: PrismaClient, post: BlogPost, hooks: PublishH
     if (!post.newsletterAt && (await newsletterHook(post, hooks))) data.newsletterAt = new Date();
   } catch (e) {
     console.error(`[blog] newsletter hook failed: ${(e as Error).message}`);
+  }
+  try {
+    // Built-in newsletter: the first few batches now, the rest from the hourly newsletter job.
+    await sendIssue(db, post, { send: hooks.sendBatch, maxBatches: 5 });
+  } catch (e) {
+    console.error(`[blog] newsletter send failed: ${(e as Error).message}`);
   }
   if (Object.keys(data).length) await db.blogPost.update({ where: { id: post.id }, data });
 }

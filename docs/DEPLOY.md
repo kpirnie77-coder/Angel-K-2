@@ -98,9 +98,10 @@ Do this in **test mode** first, then repeat in live mode.
 | Job | Schedule (UTC) | Does |
 |---|---|---|
 | `/api/cron/stripe-reconcile` | 10:17 daily | Past-due downgrades, slot release, refunds |
-| `/api/cron/purge-removals` | 09:43 daily | Deletes removed listings after 14 days, stale reviews |
+| `/api/cron/purge-removals` | 09:43 daily | Deletes removed listings after 14 days, stale reviews, unconfirmed newsletter sign-ups and unconfirmed privacy requests |
 | `/api/cron/enrich-websites` | 08:29 daily | Reads firm websites (robots.txt respected) |
 | `/api/cron/blog-pipeline` | 13:00 Tue, Fri | Publishes scheduled posts, drafts one for review |
+| `/api/cron/newsletter` | :23 every hour | Continues newsletter sends for large lists |
 
 The blog and enrichment jobs run up to 800 and 300 seconds, which needs Vercel **Pro** (Fluid compute).
 Check: Vercel → **Cron Jobs** → **Run** on each; the response is JSON with counts.
@@ -135,6 +136,15 @@ Check: Vercel → **Cron Jobs** → **Run** on each; the response is JSON with c
   official brand assets are added.
 - **IndexNow**: `INDEXNOW_KEY` (any 8–128 hex characters); the key file is served automatically.
 - **Ads**: see "Before turning on ads" below.
+- **Email newsletter** (built in): set `MAILING_ADDRESS` (a real postal address; US law requires it in every
+  newsletter, and a PO box registered with the USPS is fine) and `NEWSLETTER_ENABLED=true`, then redeploy. The signup
+  appears on the blog and at the end of every article. People confirm by email before they're added; each
+  published article is emailed to confirmed subscribers with a one-click unsubscribe (Gmail and Yahoo require
+  it for bulk senders). Keep a DMARC record on the domain (step 4). Use either this or `NEWSLETTER_WEBHOOK_URL`,
+  not both. Admin → Blog shows subscriber counts and each send.
+- **Privacy requests** need nothing extra: the form on `/privacy` emails the person to confirm, then emails
+  `ADMIN_EMAILS` and `CONTACT_EMAIL`. Work them in **Admin → Privacy requests**; each is due 30 days after it
+  arrived, and the dashboard flags any that are late.
 
 ## 11. Go-live checks
 

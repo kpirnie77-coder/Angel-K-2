@@ -2,11 +2,12 @@ import Link from "next/link";
 import { SITE_DISCLAIMER } from "@/data/disclaimers";
 import { CookieSettingsButton } from "@/components/analytics/consent-banner";
 import { trackingConfigured } from "@/lib/consent";
+import { newsletterEnabled } from "@/lib/newsletter";
 
 const GROUPS = [
   { title: "Directory", links: [["/lawyers", "Lawyers by location"], ["/#practice-areas", "Practice areas"], ["/law-firms", "Law firms"], ["/legal-services", "Legal services"], ["/search", "Search"]] },
   { title: "For providers", links: [["/advertise", "Featured listings"], ["/advertising-disclosure", "Advertising disclosure"], ["/dashboard", "Provider dashboard"]] },
-  { title: "About", links: [["/about", "About us"], ["/editorial-policy", "Editorial policy"], ["/contact", "Contact"], ["/sitemap", "Site map"]] },
+  { title: "About", links: [["/about", "About us"], ["/editorial-policy", "Editorial policy"], ["/blog#newsletter", "Email newsletter"], ["/contact", "Contact"], ["/sitemap", "Site map"]] },
   { title: "Legal", links: [["/disclaimer", "Disclaimer"], ["/privacy", "Privacy"], ["/terms", "Terms of use"], ["/accessibility", "Accessibility"]] },
 ] as const;
 
@@ -19,7 +20,7 @@ export function SiteFooter() {
             <nav key={g.title} aria-label={g.title}>
               <h2 className="mb-2 text-base font-bold">{g.title}</h2>
               <ul className="space-y-1">
-                {g.links.map(([href, label]) => (
+                {g.links.filter(([href]) => href !== "/blog#newsletter" || newsletterEnabled()).map(([href, label]) => (
                   <li key={href}>
                     <Link href={href} className="link">
                       {label}

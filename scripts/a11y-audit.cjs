@@ -6,7 +6,7 @@ const AxeBuilder = require("@axe-core/playwright").default;
 const base = process.argv[2] ?? "http://localhost:3000";
 const session = process.argv[3];
 const pages = (process.env.A11Y_PAGES ?? "/,/lawyers,/lawyers/boise,/personal-injury/boise,/search?q=injury,/signin,/about,/privacy,/accessibility,/sitemap,/blog,/contact,/editorial-policy,/dui-defense/idaho-falls,/not-a-page").split(",");
-const adminPages = (process.env.A11Y_ADMIN_PAGES ?? "/admin,/admin/listings,/admin/imports,/admin/duplicates,/admin/claims,/admin/subscriptions,/admin/audit,/admin/listings/new,/admin/blog,/admin/leads,/admin/bar-checks,/admin/reviews,/admin/redirects,/admin/settings").split(",");
+const adminPages = (process.env.A11Y_ADMIN_PAGES ?? "/admin,/admin/listings,/admin/imports,/admin/duplicates,/admin/claims,/admin/subscriptions,/admin/audit,/admin/listings/new,/admin/blog,/admin/leads,/admin/privacy,/admin/bar-checks,/admin/reviews,/admin/redirects,/admin/settings").split(",");
 
 (async () => {
 const browser = await chromium.launch();

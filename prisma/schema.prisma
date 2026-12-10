@@ -521,6 +521,7 @@ model BlogPost {
   verifiedCitations String[]
   indexNowAt        DateTime?
   newsletterAt      DateTime?
+  newsletterIssue   NewsletterIssue?
 
   @@index([status, publishedAt])
 }
@@ -714,4 +715,75 @@ model EditRequest {
   decidedById    String?
 
   @@index([status, createdAt])
+}
+
+enum SubscriberStatus {
+  PENDING
+  CONFIRMED
+}
+
+/// Newsletter list (spec §11): double opt-in only, never imported. Unsubscribing deletes the row.
+model NewsletterSubscriber {
+  id               String           @id @default(cuid())
+  email            String           @unique
+  status           SubscriberStatus @default(PENDING)
+  /// SHA-256 of the one-time confirmation token (expires after 7 days).
+  confirmTokenHash String?          @unique
+  confirmSentAt    DateTime?
+  confirmedAt      DateTime?
+  /// Where they signed up (page path), kept as proof of consent with confirmedAt.
+  source           String?
+  ipHash           String?
+  createdAt        DateTime         @default(now())
+
+  @@index([status, id])
+}
+
+/// One newsletter send per published post, delivered in batches; `cursor` is the last subscriber id sent.
+model NewsletterIssue {
+  id         String    @id @default(cuid())
+  postId     String    @unique
+  post       BlogPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  cursor     String?
+  sent       Int       @default(0)
+  failed     Int       @default(0)
+  lastError  String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([finishedAt])
+}
+
+enum PrivacyRequestKind {
+  DELETE
+  ACCESS
+}
+
+enum PrivacyRequestStatus {
+  UNVERIFIED
+  OPEN
+  DONE
+  DECLINED
+}
+
+/// "Remove my information" requests (spec §11, 30-day SLA). After completion only a hash of the email is kept.
+model PrivacyRequest {
+  id              String               @id @default(cuid())
+  kind            PrivacyRequestKind
+  email           String?
+  emailHash       String
+  details         String?
+  status          PrivacyRequestStatus @default(UNVERIFIED)
+  verifyTokenHash String?              @unique
+  verifiedAt      DateTime?
+  dueAt           DateTime
+  completedAt     DateTime?
+  completedById   String?
+  /// What was done, for the record (counts only, no personal data).
+  outcome         String?
+  ipHash          String?
+  createdAt       DateTime             @default(now())
+
+  @@index([status, dueAt])
+  @@index([emailHash])
 }

@@ -17,6 +17,8 @@ export type EmailParts = {
   action?: { label: string; url: string };
   /** Why the recipient got this email (shown in the footer). */
   reason?: string;
+  /** Already-safe HTML added at the end of the footer (newsletter: unsubscribe link and postal address). */
+  footerHtml?: string;
 };
 
 export const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -72,6 +74,7 @@ ${action}
 <div style="padding:16px 24px;border-top:1px solid #d1d5db;font-size:14px;color:#374151;">
 <p style="margin:0 0 8px;">${escapeHtml(reason)}</p>
 <p style="margin:0;">IdahoLegal.org is a directory, not a law firm or lawyer referral service, and doesn't give legal advice. Questions? <a href="${escapeHtml(site)}/contact" style="${LINK}">Contact us</a>.</p>
+${p.footerHtml ?? ""}
 </div>
 </div>
 </div>

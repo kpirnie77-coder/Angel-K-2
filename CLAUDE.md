@@ -98,6 +98,22 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
     `'unsafe-inline'` because a nonce would make every page dynamic.
   - `docs/DEPLOY.md`: the runbook (Neon, Vercel, Cloudflare DNS, Resend, Google sign-in, Stripe, crons, R2, GA4/Search Console,
     go-live checks, ads, rollback).
+- **Phase 8 (done; audience and privacy compliance, spec §9 and §11):**
+  - Newsletter (`lib/newsletter.ts`, behind `NEWSLETTER_ENABLED` + `MAILING_ADDRESS`): signup on `/blog` and after each article
+    (footer links to it); double opt-in where the emailed link opens a page with a **Confirm button** (scanners open links, so
+    GET never changes anything); one email per newly published article (`announce` → `sendIssue`, Resend batch API, 100 per
+    call, idempotency key per batch, progress on `NewsletterIssue`, hourly `/api/cron/newsletter` continues large lists; posts
+    older than 3 days are never sent); RFC 8058 `List-Unsubscribe` + `List-Unsubscribe-Post` to `/api/newsletter/unsubscribe`
+    (POST only), plus a visible unsubscribe link and the postal address in every send. Unsubscribe tokens are HMACs of the
+    subscriber id; unsubscribing deletes the row. No import path exists. Unconfirmed sign-ups are purged after 7 days.
+  - Privacy requests (`lib/privacy.ts`, `PrivacyRequest`): form on `/privacy` (delete or copy), confirmed from email with a
+    button, then Admin → Privacy requests with a due date 30 days after receipt and a late warning on the dashboard. The
+    detail page lists everything held for the address; **Erase** deletes leads, contact messages, reviews, the newsletter
+    row, the account and sign-in tokens, and redacts finished removal requests, in one transaction. Accounts that manage
+    listings or are staff are refused until a person sorts them out. Closing a request drops the address and keeps only a
+    keyed hash and a count-only outcome. Directory listings with the same address are shown, not erased (listing removal).
+  - Confirm, unsubscribe and verify panels are rendered from `searchParams` on `/blog` and `/privacy` (no new routes), so
+    they work without JavaScript.
 - **Still open (`TODO(POST-LAUNCH)`), all needing the owner:** official Google/Yelp brand assets (from each provider, under their
   terms), attorney sign-off on Appendix D, Legislature/ISB feeds, Census lat/lng (blocked hosts in the build sandbox).
 
@@ -122,10 +138,13 @@ NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [admi
   `aria-describedby`). Echo submitted values back on error, because React 19 resets forms after actions.
 - Never add a route outside the URL contract in spec §4. Slug changes must create a `Redirect` row.
 - Programmatic pages with fewer than 3 published listings: `noindex, follow`, and left out of sitemaps (`INDEX_THRESHOLD`).
-- Mark deferred work `// TODO(POST-LAUNCH): …` (the spec's five phases plus Phases 6 and 7 are done).
+- Mark deferred work `// TODO(POST-LAUNCH): …` (the spec's five phases plus Phases 6–8 are done).
 - New settings go in `lib/env.ts` (`INTEGRATIONS` and `checkEnv`) and `.env.example`; new third-party hosts in `lib/csp.ts`.
+- Any new table holding a person's email or messages must be added to `findPersonalData`, `describeData` and
+  `erasePersonalData` in `lib/privacy.ts`, or privacy requests will miss it.
+- Links in emails that change something open a page with a button; GET never confirms, unsubscribes or erases.
 - Refunds go through `lib/refunds.ts` (ledger + idempotency key); never call `stripe.refunds.create` directly.
-- After a server-action redirect, show the result with `Flash` so it takes focus.
+- After a server-action redirect, show the result with `Flash` (with `key={msg}`) so it takes focus.
 - Prisma: the `searchVector` column is maintained by a trigger (see the `*_search` migration).
   After changing `schema.prisma`, generate the migration with `prisma migrate diff` and check for drift.
 - TypeScript is pinned to 5.x; Next 15 doesn't support TS 6's side-effect import checks.

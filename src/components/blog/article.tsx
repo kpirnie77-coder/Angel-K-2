@@ -9,6 +9,8 @@ import { siteUrl } from "@/lib/utils";
 import { Markdown } from "./markdown";
 import { AdSlot } from "@/components/ads/ad-slot";
 import { flags } from "@/lib/flags";
+import { NewsletterSignup } from "@/components/newsletter/signup";
+import { newsletterEnabled } from "@/lib/newsletter";
 
 export const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Boise" });
 
@@ -144,6 +146,7 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
           <Link href="/editorial-policy">Read our editorial policy</Link> or <Link href="/lawyers">find an Idaho lawyer</Link>.
         </p>
       </aside>
+      {!preview && newsletterEnabled() ? <NewsletterSignup source={path} /> : null}
     </article>
   );
 }

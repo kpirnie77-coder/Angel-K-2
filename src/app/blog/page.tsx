@@ -4,6 +4,9 @@ import { livePostWhere } from "@/lib/blog/live";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Pagination } from "@/components/pagination";
 import { CategoryNav, PostList } from "@/components/blog/post-list";
+import { NewsletterLinkPanel } from "@/components/newsletter/link-panel";
+import { NewsletterSignup } from "@/components/newsletter/signup";
+import { newsletterEnabled } from "@/lib/newsletter";
 
 export const revalidate = 600;
 const PER_PAGE = 15;
@@ -21,8 +24,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   });
 }
 
-export default async function BlogIndex({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const page = pageOf((await searchParams).page);
+export default async function BlogIndex({ searchParams }: { searchParams: Promise<{ page?: string; newsletter?: string; token?: string }> }) {
+  const sp = await searchParams;
+  const page = pageOf(sp.page);
   const where = livePostWhere();
   const [posts, count] = await Promise.all([
     prisma.blogPost.findMany({ where, orderBy: { publishedAt: "desc" }, skip: (page - 1) * PER_PAGE, take: PER_PAGE, include: { category: true } }),
@@ -33,6 +37,7 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Blog", href: "/blog" }]} />
       <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Idaho legal news and guides</h1>
       <p className="mt-3 text-lg">General information about Idaho law, written for Idaho residents and reviewed by a person before publication. Articles on legislation and case law are reviewed by an Idaho-licensed attorney. Nothing here is legal advice.</p>
+      <NewsletterLinkPanel kind={sp.newsletter} token={sp.token} />
       <CategoryNav />
       <div className="mt-8">
         {posts.length ? (
@@ -42,6 +47,7 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
         )}
       </div>
       <Pagination page={page} pages={Math.ceil(count / PER_PAGE)} href={(p) => (p > 1 ? `/blog?page=${p}` : "/blog")} />
+      {newsletterEnabled() ? <NewsletterSignup source="/blog" /> : null}
     </div>
   );
 }

@@ -61,7 +61,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
 
       <section aria-labelledby="data-h" className="mt-10">
         <h2 id="data-h" className="text-2xl font-bold">Data sources</h2>
-        {msg ? <Flash>{msg}</Flash> : null}
+        {msg ? <Flash key={msg}>{msg}</Flash> : null}
         <p className="mt-2 max-w-3xl text-muted-foreground">
           The firm&apos;s website is read only where its robots.txt allows, at most once every 90 days (the button below reads it now). Google and Yelp matches store only their id and link; ratings are never stored.
         </p>
@@ -122,7 +122,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
 
       <section aria-labelledby="logo-h" className="mt-10">
         <h2 id="logo-h" className="scroll-mt-4 text-2xl font-bold">Logo</h2>
-        {logo ? <Flash ok={ok === "1"}>{logo}</Flash> : null}
+        {logo ? <Flash key={`${logo}-${ok}`} ok={ok === "1"}>{logo}</Flash> : null}
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <Avatar name={org.name} src={org.logoUrl} size={96} />
           <div>

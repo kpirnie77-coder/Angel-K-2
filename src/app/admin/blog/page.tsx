@@ -7,6 +7,7 @@ import { generationConfigured } from "@/lib/blog/generate";
 import { MAX_WAITING } from "@/lib/blog/pipeline";
 import { addTopic, createManualDraft, findTopicsAction, setTopicStatus, writeDraftNow } from "./actions";
 import { AddTopicForm, NewPostForm } from "./forms";
+import { newsletterEnabled } from "@/lib/newsletter";
 
 export const metadata = { title: "Blog" };
 export const dynamic = "force-dynamic";
@@ -27,6 +28,11 @@ export default async function AdminBlog({ searchParams }: { searchParams: Promis
     prisma.blogPost.findMany({ where: { status: "REJECTED" }, orderBy: { updatedAt: "desc" }, take: 10, include: { category: true } }),
     prisma.blogTopic.findMany({ where: { status: { in: ["QUEUED", "IN_PROGRESS"] } }, orderBy: [{ priority: "desc" }, { createdAt: "asc" }] }),
     prisma.blogTopic.findMany({ where: { status: "SUGGESTED" }, orderBy: [{ priority: "desc" }, { createdAt: "desc" }], take: 25 }),
+  ]);
+  const [subscribers, pendingSubs, issues] = await Promise.all([
+    prisma.newsletterSubscriber.count({ where: { status: "CONFIRMED" } }),
+    prisma.newsletterSubscriber.count({ where: { status: "PENDING" } }),
+    prisma.newsletterIssue.findMany({ orderBy: { startedAt: "desc" }, take: 5, include: { post: { select: { title: true } } } }),
   ]);
   const canGenerate = generationConfigured();
   const errorsOf = (checks: unknown) => (Array.isArray(checks) ? checks.filter((c: { level?: string }) => c.level === "error").length : 0);
@@ -175,6 +181,24 @@ export default async function AdminBlog({ searchParams }: { searchParams: Promis
       <section aria-labelledby="live-h" className="mt-10">
         <h2 id="live-h" className="text-2xl font-bold">Published and scheduled ({live.length})</h2>
         {live.length ? postTable("Published and scheduled posts", live, "publishedAt", "Goes live") : <p className="mt-2">Nothing published yet.</p>}
+      </section>
+
+      <section aria-labelledby="nl-h" className="mt-10">
+        <h2 id="nl-h" className="text-2xl font-bold">Email newsletter</h2>
+        <p className="mt-2">
+          {newsletterEnabled() ? "On: each published article is emailed to confirmed subscribers." : "Off. Turn it on with NEWSLETTER_ENABLED and MAILING_ADDRESS (Settings lists what's missing)."}{" "}
+          {subscribers} confirmed subscriber{subscribers === 1 ? "" : "s"}, {pendingSubs} waiting to confirm. People join only through the signup form and confirm by email; lists can&apos;t be imported.
+        </p>
+        {issues.length ? (
+          <ul className="mt-3 list-disc space-y-1 pl-6">
+            {issues.map((i) => (
+              <li key={i.id}>
+                <strong>{i.post.title}</strong>: sent to {i.sent}, {i.finishedAt ? `finished ${fmt(i.finishedAt)}` : "still sending (continues hourly)"}
+                {i.lastError ? <span className="font-semibold text-danger">. Last error: {i.lastError}</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </section>
 
       {rejected.length ? (

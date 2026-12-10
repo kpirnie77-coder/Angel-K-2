@@ -42,6 +42,10 @@ export default async function AdminDashboard() {
     prisma.blogPost.count({ where: { status: { in: ["PUBLISHED", "SCHEDULED"] }, publishedAt: { gte: monthStart, lte: now } } }),
     prisma.ingestJob.findMany({ orderBy: { startedAt: "desc" }, take: 5 }),
   ]);
+  const [privacyOpen, privacyLate] = await Promise.all([
+    prisma.privacyRequest.count({ where: { status: "OPEN" } }),
+    prisma.privacyRequest.count({ where: { status: "OPEN", dueAt: { lt: now } } }),
+  ]);
   const [sessions, inSearch] = await googleFigures();
   const usd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 
@@ -69,6 +73,15 @@ export default async function AdminDashboard() {
           Needs attention
         </h2>
         <ul className="mt-3 space-y-2">
+          {privacyOpen ? (
+            <li className={privacyLate ? "font-bold text-danger" : ""}>
+              {privacyLate ? <span aria-hidden="true">⚠ </span> : null}
+              <Link href="/admin/privacy" className="link">
+                {privacyOpen} privacy {privacyOpen === 1 ? "request" : "requests"}
+              </Link>{" "}
+              — {privacyLate ? `${privacyLate} past the 30-day deadline.` : "each must be finished within 30 days."}
+            </li>
+          ) : null}
           <li>
             <Link href="/admin/listings?status=DRAFT" className="link">
               {drafts} draft {drafts === 1 ? "listing" : "listings"}
