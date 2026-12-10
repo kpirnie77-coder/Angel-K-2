@@ -48,5 +48,7 @@ land in DRAFT, so gaps show up in **Admin → Listings → Draft**.
   relationship, may be out of date, see an Idaho lawyer, AI-assisted and human-reviewed.
 - `LEAD_FORM_CONSENT` — TCPA consent text for lead forms.
 
-**Before launch:** have an Idaho-licensed attorney review Appendix D and the `/privacy` and
-`/terms` pages, then record the reviewer and date here.
+**Attorney review:** Appendix D was approved by an Idaho-licensed attorney, as confirmed by the owner on
+2026-12-10 (reviewer's name on file with the owner). Change any of this wording only with the attorney's
+sign-off, and record the new date here. The `/privacy` and `/terms` pages were not part of that approval
+and still need attorney review before launch.

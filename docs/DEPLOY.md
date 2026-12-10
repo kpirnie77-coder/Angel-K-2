@@ -136,8 +136,9 @@ Check: Vercel → **Cron Jobs** → **Run** on each; the response is JSON with c
   official brand assets are added.
 - **IndexNow**: `INDEXNOW_KEY` (any 8–128 hex characters); the key file is served automatically.
 - **Ads**: see "Before turning on ads" below.
-- **Email newsletter** (built in): set `MAILING_ADDRESS` (a real postal address; US law requires it in every
-  newsletter, and a PO box registered with the USPS is fine) and `NEWSLETTER_ENABLED=true`, then redeploy. The signup
+- **Email newsletter** (built in, on at launch): set these two in Vercel (Production), then redeploy:
+  `NEWSLETTER_ENABLED=true` and `MAILING_ADDRESS=Strategic Angel, 1795 W Broadway, Box 366, Idaho Falls, Idaho 83402` (the owner's postal address; US law requires one in every
+  newsletter). The signup
   appears on the blog and at the end of every article. People confirm by email before they're added; each
   published article is emailed to confirmed subscribers with a one-click unsubscribe (Gmail and Yahoo require
   it for bulk senders). Keep a DMARC record on the domain (step 4). Use either this or `NEWSLETTER_WEBHOOK_URL`,

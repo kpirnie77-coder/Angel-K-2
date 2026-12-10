@@ -2,8 +2,8 @@
  * APPENDIX D — Standing disclaimers.
  *
  * Plain-language copy reused across templates. Edit here, not inline, so every
- * page stays consistent. Wording is drafted for review by an Idaho-licensed
- * attorney before launch (TODO(POST-LAUNCH): record reviewer + date in docs/APPENDICES.md).
+ * page stays consistent. Approved by an Idaho-licensed attorney (owner confirmed
+ * 2026-12-10; see docs/APPENDICES.md). Don't change the wording without the attorney's sign-off.
  */
 
 export const SITE_DISCLAIMER =

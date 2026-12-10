@@ -114,8 +114,12 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
     keyed hash and a count-only outcome. Directory listings with the same address are shown, not erased (listing removal).
   - Confirm, unsubscribe and verify panels are rendered from `searchParams` on `/blog` and `/privacy` (no new routes), so
     they work without JavaScript.
-- **Still open (`TODO(POST-LAUNCH)`), all needing the owner:** official Google/Yelp brand assets (from each provider, under their
-  terms), attorney sign-off on Appendix D, Legislature/ISB feeds, Census lat/lng (blocked hosts in the build sandbox).
+- **Owner decisions (2026-12-10):** newsletter on at launch (`NEWSLETTER_ENABLED=true`, `MAILING_ADDRESS` = Strategic Angel,
+  1795 W Broadway, Box 366, Idaho Falls, Idaho 83402; set in Vercel, documented in `.env.example` and `docs/DEPLOY.md`).
+  Appendix D approved by an Idaho-licensed attorney (recorded in `docs/APPENDICES.md`; `/privacy` and `/terms` still need review).
+- **Still open (`TODO(POST-LAUNCH)`):** official Google/Yelp brand assets (from each provider, under their terms; their
+  sites are blocked in the build sandbox), checking `/feed/` on the Legislature and ISB sites (no feed found by search),
+  Census lat/lng (blocked hosts in the build sandbox).
 
 ## Commands
 

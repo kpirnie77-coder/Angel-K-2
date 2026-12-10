@@ -35,7 +35,14 @@ export const INTERNAL_LINKS = { min: 2, max: 3 };
  * RSS/Atom feeds the topic finder reads (politely: robots.txt, identified user
  * agent). Add more with BLOG_TOPIC_FEEDS="name|url|category,…". Google News is
  * deliberately not here: its terms don't allow automated collection.
- * TODO(POST-LAUNCH): confirm the Legislature and ISB publish feeds and add them.
+ * Legislature and ISB (searched 2026-12-10): no official RSS/Atom feed turned up for
+ * legislature.idaho.gov, and the ISB posts announcements on an HTML page
+ * (isb.idaho.gov/archived-announcements/) with no feed found. Neither site could be
+ * opened from the build sandbox to check for a WordPress /feed/ URL, so neither is
+ * added here. The blog still cites both domains (SOURCE_DOMAINS) and the seasonal
+ * angles cover the session calendar.
+ * TODO(POST-LAUNCH): open https://legislature.idaho.gov/feed/ and https://isb.idaho.gov/feed/
+ * in a browser; if either returns real announcements, add it here or via BLOG_TOPIC_FEEDS.
  */
 export const TOPIC_FEEDS: { name: string; url: string; category: string }[] = [
   { name: "CourtListener: Idaho Supreme Court", url: "https://www.courtlistener.com/feed/court/idaho/", category: "idaho-case-law" },
