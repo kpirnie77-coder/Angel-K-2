@@ -9,3 +9,8 @@ next-env.d.ts
 coverage
 data/seed/*.csv
 !data/seed/listings.example.csv
+
+# Cloudflare
+.open-next
+.wrangler
+.dev.vars

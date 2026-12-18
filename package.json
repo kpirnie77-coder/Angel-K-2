@@ -13,7 +13,12 @@
     "db:reset": "prisma migrate reset --force",
     "stripe:setup": "tsx scripts/setup-stripe.ts",
     "preflight": "tsx scripts/preflight.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "cf:build": "prisma generate && opennextjs-cloudflare build",
+    "cf:preview": "prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf:upload": "prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -21,6 +26,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
     "@auth/prisma-adapter": "^2.11.3",
+    "@opennextjs/cloudflare": "^1.21.1",
+    "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "@vercel/analytics": "^2.0.1",
     "class-variance-authority": "^0.7.1",
@@ -53,6 +60,7 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
   }
 }

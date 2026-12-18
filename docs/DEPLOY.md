@@ -4,6 +4,9 @@ Step by step, in order. Each step says what to create, which settings it gives y
 it. Settings go in **Vercel → Project → Settings → Environment Variables** (Production), never in git.
 `.env.example` lists every setting with a comment.
 
+To host on **Cloudflare Workers** instead of Vercel, follow [DEPLOY-CLOUDFLARE.md](./DEPLOY-CLOUDFLARE.md)
+for hosting, database connection and scheduled jobs, and this page for everything else.
+
 Run `npm run preflight` at any point: it lists what is missing or malformed (names only, never values).
 
 ## 0. Before you start

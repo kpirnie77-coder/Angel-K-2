@@ -1,0 +1,33 @@
+// Cloudflare Workers configuration for IdahoLegal.org (built with @opennextjs/cloudflare).
+// See docs/DEPLOY.md. Secrets (AUTH_SECRET, STRIPE_SECRET_KEY, ...) are set in the Cloudflare dashboard
+// or with `wrangler secret put`, never here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "idaholegal",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "idaholegal" }],
+  "observability": { "enabled": true },
+  // PostgreSQL (Neon) through Hyperdrive. Replace the id with the one Cloudflare shows after
+  // `wrangler hyperdrive create idaholegal-db --connection-string="<Neon direct string>"`.
+  // localConnectionString is only used by `wrangler dev` on your computer.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "REPLACE_WITH_HYPERDRIVE_ID",
+      "localConnectionString": "postgresql://postgres:postgres@localhost:5432/idaholegal"
+    }
+  ],
+  // Scheduled jobs (were vercel.json "crons"). worker.ts maps each schedule to its /api/cron route.
+  "triggers": {
+    "crons": ["17 10 * * *", "43 9 * * *", "29 8 * * *", "0 13 * * 2,5", "23 * * * *"]
+  },
+  "vars": {
+    "AUTH_TRUST_HOST": "true"
+  }
+}

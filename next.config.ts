@@ -38,3 +38,8 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Lets `next dev` read Cloudflare bindings (Hyperdrive etc.) from wrangler.jsonc. No effect on Vercel builds.
+if (process.env.NODE_ENV === "development" && process.env.CLOUDFLARE_DEV === "1") {
+  import("@opennextjs/cloudflare").then((m) => m.initOpenNextCloudflareForDev());
+}
