@@ -59,6 +59,11 @@ Cloudflare dashboard → **Storage & Databases → Hyperdrive → Create configu
    | `NEXT_PUBLIC_SITE_URL` | `https://idaholegal.org` |
    | `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_IMAGE_HOST`, … | if you use them |
 
+   These live under the Worker's **Settings → Builds → Variables and secrets**, not the runtime
+   variables in step 4. Add `DATABASE_URL` there as a **Secret**. In the same Builds panel, set the
+   production branch to the branch that holds `wrangler.jsonc` and the Hyperdrive ID (this project
+   uses `claude/cloudflare-workers`); a push to that branch starts a production build.
+
 4. **Settings → Variables and Secrets** of the Worker (runtime). Use **Secret** for anything private:
 
    | Setting | Value |
