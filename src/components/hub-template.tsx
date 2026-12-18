@@ -57,6 +57,7 @@ export function HubTemplate({
         ))}
       </div>
       <LandingBlock path={path} />
+      {LANDING_PAGES[path] || listings.length < 3 ? <span data-no-auto-ads hidden /> : null}
       {ads.has("leaderboard") ? <AdSlot variant="leaderboard" /> : null}
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">

@@ -16,3 +16,25 @@ export function hubAdSlots(listingsOnPage: number): Set<AdVariant> {
   if (listingsOnPage >= 8) out.add("footer");
   return out;
 }
+
+/** Pages AdSense Auto ads never runs on (spec §8): checkout, accounts, claims, legal and policy pages. */
+export const NO_AUTO_ADS = [
+  "/advertise",
+  "/dashboard",
+  "/claim",
+  "/admin",
+  "/signin",
+  "/contact",
+  "/privacy",
+  "/terms",
+  "/disclaimer",
+  "/advertising-disclosure",
+  "/affiliate-disclaimer",
+  "/dmca",
+  "/accessibility",
+  "/api",
+];
+
+export function autoAdsAllowed(path: string) {
+  return !NO_AUTO_ADS.some((p) => path === p || path.startsWith(`${p}/`));
+}

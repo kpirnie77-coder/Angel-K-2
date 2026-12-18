@@ -8,6 +8,7 @@ import { OG_IMAGE, siteJsonLd, SITE_NAME } from "@/lib/seo";
 import { consentInitScript, trackingConfigured } from "@/lib/consent";
 import { SiteAnalytics } from "@/components/analytics/analytics";
 import { ConsentBanner } from "@/components/analytics/consent-banner";
+import { AutoAds } from "@/components/ads/auto-ads";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://idaholegal.org"),
@@ -16,6 +17,8 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   openGraph: { siteName: SITE_NAME, type: "website", locale: "en_US", images: [OG_IMAGE] },
   twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
+  // Lets AdSense confirm the site belongs to the account, before any ads are switched on.
+  ...(process.env.NEXT_PUBLIC_ADSENSE_CLIENT ? { other: { "google-adsense-account": process.env.NEXT_PUBLIC_ADSENSE_CLIENT } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -48,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteFooter />
         <JsonLd data={siteJsonLd()} />
         <SiteAnalytics vercel={process.env.VERCEL === "1"} />
+        <AutoAds />
       </body>
     </html>
   );

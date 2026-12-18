@@ -172,8 +172,11 @@ run. Judge the budget by the **field data** (Core Web Vitals in Search Console a
 
 ## Before turning on ads
 
-1. AdSense: add the site, wait for approval, then set `NEXT_PUBLIC_ADSENSE_CLIENT` and the four
-   `NEXT_PUBLIC_AD_SLOT_*` ids, and `NEXT_PUBLIC_ADS_ENABLED=true`; redeploy. `/ads.txt` updates itself.
+1. AdSense: `NEXT_PUBLIC_ADSENSE_CLIENT` lives in `.env.production` (public, baked in at build). It adds
+   the `google-adsense-account` verification meta tag and `/ads.txt`. Add the site in AdSense and request
+   review. After approval set `NEXT_PUBLIC_ADS_ENABLED="true"` in `.env.production` and push. With
+   `NEXT_PUBLIC_ADS_AUTO="true"` AdSense Auto ads chooses placements on ad-eligible pages (turn Auto ads
+   on for the site in AdSense); the four `NEXT_PUBLIC_AD_SLOT_*` ids add the fixed slots as well.
 2. Visitors in the EEA, UK and Switzerland need a Google-certified consent platform: turn on
    **Privacy & messaging → European regulations** in AdSense, and remove our banner for those regions.
 3. The Content Security Policy adds Google's documented ad hosts when ads are on. After launch, check the
