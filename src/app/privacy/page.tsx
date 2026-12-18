@@ -9,9 +9,9 @@ export const metadata = pageMetadata({ title: "Privacy Policy", description: "Wh
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ request?: string; token?: string }> }) {
   const sp = await searchParams;
-  const contact = process.env.CONTACT_EMAIL ?? "hello@idaholegal.org";
+  const contact = process.env.CONTACT_EMAIL ?? "info@idaholegal.org";
   return (
-    <StaticPage title="Privacy policy" path="/privacy" updated="December 10, 2026">
+    <StaticPage title="Privacy policy" path="/privacy" updated="December 18, 2026">
       <PrivacyVerifyPanel request={sp.request} token={sp.token} />
       <h2>What we collect</h2>
       <ul>
@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
         <li><strong>Usage data</strong> such as pages viewed, collected with cookies and similar technologies, described below.</li>
       </ul>
       <h2>Cookies, analytics and advertising</h2>
-      <p>We use Google Analytics and Vercel Analytics to understand how the site is used. Some pages show ads served by Google. Google and its partners use cookies, including the DoubleClick cookie, to serve ads based on your visits to this and other websites.</p>
+      <p>We use Google Analytics to understand how the site is used. Some pages show ads served by Google. Google and its partners use cookies, including the DoubleClick cookie, to serve ads based on your visits to this and other websites.</p>
       <p>You can turn off personalized advertising in <a href="https://adssettings.google.com" rel="noopener">Google&apos;s Ads Settings<span className="sr-only"> (external site)</span></a>, and learn more at <a href="https://policies.google.com/technologies/ads" rel="noopener">How Google uses cookies in advertising<span className="sr-only"> (external site)</span></a>. Visitors in the European Economic Area and the United Kingdom are asked for consent before any advertising or analytics cookies are set.</p>
       <p>We also set a <strong>geo</strong> cookie holding only your two-letter country code, for one day, so we know whether to ask for consent. If you make a cookie choice, it is saved in your browser&apos;s local storage (not sent to us) until you change it. If your browser sends a Global Privacy Control signal, we turn off ad personalization.</p>
       {trackingConfigured() ? (
@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
           You can change your choice at any time: <CookieSettingsButton />.
         </p>
       ) : null}
-      <p>Third-party vendors on this site: Google (Analytics, Ad Manager or AdSense), Vercel (hosting and analytics), Stripe (payments), Resend (email) and Cloudflare (network and images).</p>
+      <p>Third-party vendors on this site: Google (Analytics, Ad Manager or AdSense), Cloudflare (hosting, network, images and email forwarding), Neon (database), Stripe (payments) and Resend (email).</p>
       <h2>How we use information</h2>
       <p>To run the directory, deliver messages you ask us to send, manage provider accounts and billing, prevent abuse and improve the site. We do not sell personal information, and we never buy email lists.</p>
       <h2 id="newsletter">Email newsletter</h2>

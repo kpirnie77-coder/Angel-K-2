@@ -39,7 +39,7 @@ function bump(map: Map<string, Bucket>, key: string, d: Date) {
 }
 
 export function staticPages(): SitemapEntry[] {
-  return ["/", "/lawyers", "/law-firms", "/legal-services", "/advertise", "/about", "/contact", "/privacy", "/terms", "/accessibility", "/disclaimer", "/editorial-policy", "/advertising-disclosure", "/sitemap"].map((p) => ({ loc: siteUrl(p), lastmod: STATIC_LASTMOD }));
+  return ["/", "/lawyers", "/law-firms", "/legal-services", "/advertise", "/about", "/contact", "/privacy", "/terms", "/accessibility", "/disclaimer", "/editorial-policy", "/advertising-disclosure", "/dmca", "/affiliate-disclaimer", "/sitemap"].map((p) => ({ loc: siteUrl(p), lastmod: STATIC_LASTMOD }));
 }
 
 /** Region / county / city hubs under /lawyers that meet the index threshold. */

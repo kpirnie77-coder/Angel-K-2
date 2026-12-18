@@ -33,6 +33,8 @@ ${cats.map((c) => `- [${c.name}](${siteUrl(`/${c.slug}`)})`).join("\n")}
 ## Policies
 - [Editorial policy](${siteUrl("/editorial-policy")})
 - [Advertising disclosure](${siteUrl("/advertising-disclosure")})
+- [Affiliate disclaimer](${siteUrl("/affiliate-disclaimer")})
+- [DMCA and copyright policy](${siteUrl("/dmca")})
 - [Disclaimer](${siteUrl("/disclaimer")})
 `;
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });

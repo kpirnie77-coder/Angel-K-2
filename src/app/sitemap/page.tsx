@@ -33,7 +33,7 @@ export default async function Page() {
       <ul>{cats.map((c) => <li key={c.id}><Link href={`/${c.slug}`}>{c.name}</Link></li>)}</ul>
       <h2>About and policies</h2>
       <ul>
-        {[["/about", "About"], ["/advertise", "Featured listings"], ["/editorial-policy", "Editorial policy"], ["/advertising-disclosure", "Advertising disclosure"], ["/disclaimer", "Disclaimer"], ["/privacy", "Privacy"], ["/terms", "Terms of use"], ["/accessibility", "Accessibility"], ["/contact", "Contact"]].map(([h, l]) => <li key={h}><Link href={h}>{l}</Link></li>)}
+        {[["/about", "About"], ["/advertise", "Featured listings"], ["/editorial-policy", "Editorial policy"], ["/advertising-disclosure", "Advertising disclosure"], ["/disclaimer", "Disclaimer"], ["/privacy", "Privacy"], ["/terms", "Terms of use"], ["/dmca", "DMCA and copyright"], ["/affiliate-disclaimer", "Affiliate disclaimer"], ["/accessibility", "Accessibility"], ["/contact", "Contact"]].map(([h, l]) => <li key={h}><Link href={h}>{l}</Link></li>)}
       </ul>
     </StaticPage>
   );

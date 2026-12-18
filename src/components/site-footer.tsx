@@ -8,7 +8,7 @@ const GROUPS = [
   { title: "Directory", links: [["/lawyers", "Lawyers by location"], ["/#practice-areas", "Practice areas"], ["/law-firms", "Law firms"], ["/legal-services", "Legal services"], ["/search", "Search"]] },
   { title: "For providers", links: [["/advertise", "Featured listings"], ["/advertising-disclosure", "Advertising disclosure"], ["/dashboard", "Provider dashboard"]] },
   { title: "About", links: [["/about", "About us"], ["/editorial-policy", "Editorial policy"], ["/blog#newsletter", "Email newsletter"], ["/contact", "Contact"], ["/sitemap", "Site map"]] },
-  { title: "Legal", links: [["/disclaimer", "Disclaimer"], ["/privacy", "Privacy"], ["/terms", "Terms of use"], ["/accessibility", "Accessibility"]] },
+  { title: "Legal", links: [["/terms", "Terms of use"], ["/privacy", "Privacy policy"], ["/disclaimer", "Disclaimer"], ["/dmca", "DMCA and copyright"], ["/affiliate-disclaimer", "Affiliate disclaimer"], ["/accessibility", "Accessibility"]] },
 ] as const;
 
 export function SiteFooter() {
