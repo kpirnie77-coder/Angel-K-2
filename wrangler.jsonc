@@ -19,7 +19,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "REPLACE_WITH_HYPERDRIVE_ID",
+      "id": "45cd16ca50754af7973061283a808146",
       "localConnectionString": "postgresql://postgres:postgres@localhost:5432/idaholegal"
     }
   ],

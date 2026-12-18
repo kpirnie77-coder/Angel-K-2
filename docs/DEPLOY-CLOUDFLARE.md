@@ -27,26 +27,28 @@ server-rendered pages. Hyperdrive and Cron Triggers are included. Neon's free pl
 
 1. Create a Neon project in **US West (Oregon)** or **US East**.
 2. Copy the **direct** connection string (no `-pooler` in the host), with `?sslmode=require`.
-3. Create the tables and the starting data. Either from a computer with the repository:
+3. The Workers build (`npm run cf:ci-build`) creates the tables, regions and categories. To do it from a
+   computer instead:
 
    ```bash
    DATABASE_URL="<direct string>" npx prisma migrate deploy
    DATABASE_URL="<direct string>" npm run db:seed     # regions, categories, and data/seed/listings.csv if present
    ```
 
-   or later, sign in as an admin and use **Admin → Imports** for the listings CSV.
+   Listings: sign in as an admin and use **Admin → Imports** for the listings CSV.
 
 ## 3. Hyperdrive
 
 Cloudflare dashboard → **Storage & Databases → Hyperdrive → Create configuration**, name
 `idaholegal-db`, paste the **direct** Neon string. Copy the configuration **ID** into `wrangler.jsonc`
-(`hyperdrive[0].id`, replacing `REPLACE_WITH_HYPERDRIVE_ID`) and commit it. The ID is not a secret.
+(`hyperdrive[0].id`) and commit it. The ID is not a secret.
 
 ## 4. The Worker (Workers Builds from GitHub)
 
 1. **Workers & Pages → Create → Import a repository**, pick this repository and the branch to deploy.
 2. Build settings:
-   - Build command: `npm run cf:build`
+   - Build command: `npm run cf:ci-build` (applies database migrations, adds regions and categories,
+     then builds; the build reads the database, so it needs the tables first)
    - Deploy command: `npx opennextjs-cloudflare deploy`
 3. **Build variables** (needed while building, because `NEXT_PUBLIC_*` values are built into pages and
    some pages are prerendered from the database):
