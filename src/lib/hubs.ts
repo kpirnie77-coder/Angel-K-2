@@ -52,7 +52,7 @@ export async function buildPlaceHub(place: Place, audience: Audience, page: numb
   if (place.kind === "region") groups.push({ title: `Counties in ${place.name}`, links: place.counties.map((c) => ({ href: `/lawyers/${c.slug}`, label: c.name })) });
   if (place.kind === "county") groups.push({ title: `Cities in ${place.name}`, links: place.cities.map((c) => ({ href: `/lawyers/${c.slug}`, label: c.name })) });
   if (place.kind === "city") {
-    groups.push({ title: `Nearby cities in ${place.county.name}`, links: place.siblings.map((c) => ({ href: `/lawyers/${c.slug}`, label: c.name })) });
+    groups.push({ title: "Nearby cities", links: place.siblings.map((c) => ({ href: `/lawyers/${c.slug}`, label: c.name })) });
     groups.push({ title: "More in this area", links: [{ href: `/lawyers/${place.county.slug}`, label: `All of ${place.county.name}` }, { href: `/search?loc=${place.slug}`, label: `All legal services in ${place.name}` }] });
   }
 

@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { Prisma, Region } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { INDEX_THRESHOLD, PAGE_SIZE } from "@/lib/flags";
+import { nearest } from "@/lib/geo";
 
 export type Audience = "lawyers" | "firms" | "services" | "all";
 
@@ -34,7 +35,9 @@ export const resolvePlace = cache(async (slug: string): Promise<Place | null> =>
     return { kind: "county", region, name: region.name, slug, countyName, parent: region.parent, cities: region.children, where: { county: countyName } };
   }
   if (region.type === "CITY" && region.parent) {
-    const siblings = await prisma.region.findMany({ where: { parentId: region.parentId, id: { not: region.id } }, orderBy: { name: "asc" } });
+    // Nearest cities by Census coordinates (across county lines); same-county cities if coordinates are missing.
+    const allCities = await prisma.region.findMany({ where: { type: "CITY" }, orderBy: { name: "asc" } });
+    const siblings = nearest(region, allCities) ?? allCities.filter((c) => c.parentId === region.parentId && c.id !== region.id);
     return { kind: "city", region, name: region.name, slug, county: region.parent, parent: region.parent.parent, siblings, where: { city: region.name } };
   }
   return null;
