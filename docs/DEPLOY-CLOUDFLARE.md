@@ -68,7 +68,6 @@ Cloudflare dashboard → **Storage & Databases → Hyperdrive → Create configu
 
    | Setting | Value |
    |---|---|
-   | `DATABASE_URL` | the direct Neon string (the startup check needs it; queries go through Hyperdrive) |
    | `AUTH_SECRET` | `openssl rand -base64 32` |
    | `ADMIN_EMAILS` | your address |
    | `CRON_SECRET` | `openssl rand -hex 32` |
@@ -76,7 +75,8 @@ Cloudflare dashboard → **Storage & Databases → Hyperdrive → Create configu
    | `STRIPE_*` | as in DEPLOY.md §6 |
    | `NEWSLETTER_ENABLED`, `MAILING_ADDRESS` | as in DEPLOY.md §10 |
 
-   `AUTH_TRUST_HOST=true` and `NEXT_PUBLIC_SITE_URL` are already set in `wrangler.jsonc`. Add
+   `AUTH_TRUST_HOST=true` and `NEXT_PUBLIC_SITE_URL` are already set in `wrangler.jsonc`. No runtime
+   `DATABASE_URL` is needed: `worker.ts` gives the app Hyperdrive's connection string as `DATABASE_URL`. Add
    everything else here as a **Secret**: each deploy replaces plain-text dashboard variables with the
    `vars` in `wrangler.jsonc`, but secrets stay.
 

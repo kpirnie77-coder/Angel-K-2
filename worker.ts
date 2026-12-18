@@ -16,6 +16,8 @@ const SCHEDULE: Record<string, string> = {
 };
 
 type Env = {
+  HYPERDRIVE?: { connectionString: string };
+  DATABASE_URL?: string;
   WORKER_SELF_REFERENCE: { fetch: (request: Request) => Promise<Response> };
   CRON_SECRET?: string;
   NEXT_PUBLIC_SITE_URL?: string;
@@ -24,7 +26,12 @@ type ScheduledEvent = { cron: string };
 type Ctx = { waitUntil: (p: Promise<unknown>) => void };
 
 export default {
-  fetch: handler.fetch,
+  // Queries go through Hyperdrive, so the app's DATABASE_URL at runtime is Hyperdrive's own
+  // connection string. That keeps the startup check happy without a second copy of the Neon string.
+  fetch(request: Request, env: Env, ctx: Ctx) {
+    const runtimeEnv = env.HYPERDRIVE ? { ...env, DATABASE_URL: env.HYPERDRIVE.connectionString } : env;
+    return handler.fetch(request, runtimeEnv, ctx);
+  },
 
   async scheduled(event: ScheduledEvent, env: Env, ctx: Ctx) {
     const path = SCHEDULE[event.cron];
