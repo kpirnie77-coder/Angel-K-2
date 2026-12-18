@@ -15,6 +15,10 @@ export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-border bg-surface">
       <div className="mx-auto max-w-6xl px-4 py-10">
+        <Link href="/" className="mb-8 inline-flex rounded-md bg-white px-3 py-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- small static brand file, already sized */}
+          <img src="/brand/logo.webp" alt="IdahoLegal.org, Idaho Legal Web Directory, home" width={497} height={144} loading="lazy" className="h-14 w-auto" />
+        </Link>
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {GROUPS.map((g) => (
             <nav key={g.title} aria-label={g.title}>

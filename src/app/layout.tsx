@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { JsonLd } from "@/components/json-ld";
 import { themeInitScript } from "@/components/theme-toggle";
-import { siteJsonLd, SITE_NAME } from "@/lib/seo";
+import { OG_IMAGE, siteJsonLd, SITE_NAME } from "@/lib/seo";
 import { consentInitScript, trackingConfigured } from "@/lib/consent";
 import { SiteAnalytics } from "@/components/analytics/analytics";
 import { ConsentBanner } from "@/components/analytics/consent-banner";
@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   title: { default: `${SITE_NAME} — Find Idaho Lawyers, Law Firms & Legal Services`, template: `%s | ${SITE_NAME}` },
   description: "A statewide directory of Idaho attorneys, law firms and legal service providers, organized by city, county and practice area.",
   applicationName: SITE_NAME,
+  openGraph: { siteName: SITE_NAME, type: "website", locale: "en_US", images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
 };
 
 export const viewport: Viewport = {

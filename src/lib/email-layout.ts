@@ -64,7 +64,7 @@ export function renderEmail(p: EmailParts) {
 <div role="article" aria-roledescription="email" aria-label="${escapeHtml(p.subject)}" lang="en" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a;padding:24px 12px;">
 <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #d1d5db;border-radius:8px;">
 <div style="padding:20px 24px;border-bottom:1px solid #d1d5db;">
-<p style="margin:0;font-size:20px;font-weight:bold;"><a href="${escapeHtml(site)}" style="color:#1a1a1a;text-decoration:none;">IdahoLegal.org</a></p>
+<p style="margin:0;font-size:20px;font-weight:bold;"><a href="${escapeHtml(site)}" style="color:#1a1a1a;text-decoration:none;"><img src="${escapeHtml(site)}/brand/logo-email.png" width="260" height="76" alt="IdahoLegal.org, Idaho Legal Web Directory" style="display:block;border:0;width:260px;height:auto;max-width:100%;"></a></p>
 </div>
 <div style="padding:24px;">
 <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;">${escapeHtml(p.subject)}</h1>

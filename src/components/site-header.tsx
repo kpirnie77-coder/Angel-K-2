@@ -14,9 +14,16 @@ export function SiteHeader() {
   return (
     <header className="border-b border-border bg-background">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-        <Link href="/" className="text-xl font-bold tracking-tight text-foreground">
-          Idaho<span className="text-primary">Legal</span>.org
-          <span className="sr-only"> — home</span>
+        <Link href="/" className="inline-flex shrink-0 items-center rounded-md dark:bg-white dark:px-2 dark:py-1">
+          {/* eslint-disable-next-line @next/next/no-img-element -- small static brand file, already sized */}
+          <img
+            src="/brand/logo.webp"
+            alt="IdahoLegal.org, Idaho Legal Web Directory, home"
+            width={497}
+            height={144}
+            className="h-11 w-auto sm:h-12"
+            fetchPriority="high"
+          />
         </Link>
         <nav aria-label="Main">
           <ul className="flex flex-wrap items-center gap-x-1 gap-y-1">

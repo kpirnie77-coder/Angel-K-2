@@ -36,6 +36,8 @@ export default async function SignInPage({ searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-md px-4 py-12">
+      {/* eslint-disable-next-line @next/next/no-img-element -- small static brand file, already sized */}
+      <img src="/brand/emblem.webp" alt="" width={240} height={240} className="mb-4 h-20 w-20" />
       <h1 className="text-3xl font-bold">Sign in</h1>
       {sent ? (
         <div role="status" className="mt-6 rounded-lg border-2 border-success p-4">

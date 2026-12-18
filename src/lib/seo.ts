@@ -3,6 +3,9 @@ import { siteUrl } from "@/lib/utils";
 
 export const SITE_NAME = "IdahoLegal.org";
 
+/** Share image used when a page has none of its own (1200 × 630, the full logo on white). */
+export const OG_IMAGE = { url: "/brand/og-image.jpg", width: 1200, height: 630, alt: "IdahoLegal.org, Idaho Legal Web Directory" };
+
 /** Clamp descriptions to the 150–160 char window without cutting words. */
 export function clampDescription(s: string, max = 158) {
   const clean = s.replace(/\s+/g, " ").trim();
@@ -18,8 +21,8 @@ export function pageMetadata({ title, description, path, index = true, ogType = 
     description: desc,
     alternates: { canonical: url },
     robots: index ? { index: true, follow: true } : { index: false, follow: true },
-    openGraph: { title, description: desc, url, siteName: SITE_NAME, type: ogType, locale: "en_US" },
-    twitter: { card: "summary_large_image", title, description: desc },
+    openGraph: { title, description: desc, url, siteName: SITE_NAME, type: ogType, locale: "en_US", images: [OG_IMAGE] },
+    twitter: { card: "summary_large_image", title, description: desc, images: [OG_IMAGE.url] },
   };
 }
 
@@ -45,6 +48,7 @@ export function siteJsonLd() {
       "@type": "Organization",
       name: SITE_NAME,
       url: siteUrl("/"),
+      logo: siteUrl("/brand/logo-square.png"),
       description: "A statewide directory of Idaho attorneys, law firms and legal service providers.",
       areaServed: { "@type": "State", name: "Idaho" },
     },

@@ -22,7 +22,9 @@ describe("email layout", () => {
     expect(html).toContain("<h1");
     expect(html).toContain(">Open dashboard</a>");
     expect(html).toContain("not a law firm or lawyer referral service");
-    expect(html).not.toContain("<img");
+    // The only image is the logo, which carries alt text; nothing depends on seeing it.
+    expect(html.match(/<img /g)?.length ?? 0).toBe(1);
+    expect(html).toMatch(/<img src="[^"]+\/brand\/logo-email.png"[^>]+alt="IdahoLegal.org, Idaho Legal Web Directory"/);
     expect(html).not.toContain("<script");
   });
 });
