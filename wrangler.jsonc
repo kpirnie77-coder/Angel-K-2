@@ -29,6 +29,7 @@
   },
   "vars": {
     "AUTH_TRUST_HOST": "true",
+    "CONTACT_EMAIL": "info@idaholegal.org",
     "NEXT_PUBLIC_SITE_URL": "https://idaholegal.org"
   }
 }
