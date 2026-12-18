@@ -28,6 +28,7 @@
     "crons": ["17 10 * * *", "43 9 * * *", "29 8 * * *", "0 13 * * 2,5", "23 * * * *"]
   },
   "vars": {
-    "AUTH_TRUST_HOST": "true"
+    "AUTH_TRUST_HOST": "true",
+    "NEXT_PUBLIC_SITE_URL": "https://idaholegal.org"
   }
 }
