@@ -54,8 +54,8 @@ export const COUNTIES: CountyDef[] = [
   { name: "Idaho", seat: "Grangeville", district: 2, cities: ["Grangeville", "Cottonwood", "Kooskia"] },
   { name: "Jefferson", seat: "Rigby", district: 7, cities: ["Rigby", "Menan"] },
   { name: "Jerome", seat: "Jerome", district: 5, cities: ["Jerome"] },
-  { name: "Kootenai", seat: "Coeur d'Alene", district: 1, cities: ["Coeur d'Alene", "Post Falls", "Hayden", "Rathdrum", "Spirit Lake"] },
-  { name: "Latah", seat: "Moscow", district: 2, cities: ["Moscow", "Troy", "Potlatch"] },
+  { name: "Kootenai", seat: "Coeur d'Alene", district: 1, cities: ["Coeur d'Alene", "Post Falls", "Hayden", "Rathdrum", "Spirit Lake", "Dalton Gardens", "Harrison", "Worley"] },
+  { name: "Latah", seat: "Moscow", district: 2, cities: ["Moscow", "Troy", "Potlatch", "Genesee", "Juliaetta", "Viola"] },
   { name: "Lemhi", seat: "Salmon", district: 7, cities: ["Salmon"] },
   { name: "Lewis", seat: "Nezperce", district: 2, cities: ["Nezperce", "Kamiah"] },
   { name: "Lincoln", seat: "Shoshone", district: 5, cities: ["Shoshone"] },
@@ -63,11 +63,11 @@ export const COUNTIES: CountyDef[] = [
   { name: "Minidoka", seat: "Rupert", district: 5, cities: ["Rupert", "Paul", "Heyburn"] },
   { name: "Nez Perce", seat: "Lewiston", district: 2, cities: ["Lewiston"] },
   { name: "Oneida", seat: "Malad City", district: 6, cities: ["Malad City"] },
-  { name: "Owyhee", seat: "Murphy", district: 3, cities: ["Murphy", "Homedale", "Marsing"] },
+  { name: "Owyhee", seat: "Murphy", district: 3, cities: ["Murphy", "Homedale", "Marsing", "Grand View"] },
   { name: "Payette", seat: "Payette", district: 3, cities: ["Payette", "Fruitland", "New Plymouth"] },
   { name: "Power", seat: "American Falls", district: 6, cities: ["American Falls"] },
   { name: "Shoshone", seat: "Wallace", district: 1, cities: ["Wallace", "Kellogg", "Pinehurst"] },
-  { name: "Teton", seat: "Driggs", district: 7, cities: ["Driggs", "Victor"] },
+  { name: "Teton", seat: "Driggs", district: 7, cities: ["Driggs", "Victor", "Tetonia"] },
   { name: "Twin Falls", seat: "Twin Falls", district: 5, cities: ["Twin Falls", "Buhl", "Kimberly", "Filer"] },
   { name: "Valley", seat: "Cascade", district: 4, cities: ["Cascade", "McCall", "Donnelly"] },
   { name: "Washington", seat: "Weiser", district: 3, cities: ["Weiser", "Midvale", "Cambridge"] },
@@ -85,6 +85,8 @@ export const CITY_ALIASES: Record<string, string> = {
   "st anthony": "St. Anthony",
   malad: "Malad City",
   "mountain home afb": "Mountain Home",
+  // Unincorporated, with Sandpoint addresses and no Census place of its own.
+  sagle: "Sandpoint",
 };
 
 export function regionForDistrict(district: number): RegionDef {

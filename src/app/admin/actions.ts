@@ -418,3 +418,14 @@ export async function decideEdit(fd: FormData) {
   revalidatePath("/", "layout");
   redirect(`/admin/claims?msg=${approve ? "edit-approved" : "edit-rejected"}`);
 }
+
+// ───────────── Held import rows ─────────────
+
+/** Publish the next batch of held import rows that pass the checks in lib/import/held.ts. */
+export async function publishHeldListings() {
+  const user = await requireRole("ADMIN", "/admin/imports/held");
+  const { publishHeld } = await import("@/lib/import/held");
+  const r = await publishHeld(prisma, user.id);
+  revalidatePath("/", "layout");
+  redirect(`/admin/imports/held?msg=published&n=${r.published}&r=${r.remaining}`);
+}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { ImportForm } from "./import-form";
@@ -31,6 +32,9 @@ export default async function Imports({ searchParams }: { searchParams: Promise<
         Upload a CSV in either format described in <code>docs/CSV_FORMAT.md</code>; the format is detected from the header row. You&apos;ll see what would change before anything is saved. Rows that are not legal providers, or match no legal category, are imported but held unpublished. Possible duplicates go to the Duplicates queue.
       </p>
       <ImportForm />
+      <p className="mt-4">
+        <Link href="/admin/imports/held" className="link">Review held listings</Link>: rows held back from earlier imports, re-checked and ready to publish.
+      </p>
       <section aria-labelledby="jobs-h" className="mt-10">
         <h2 id="jobs-h" className="text-2xl font-bold">
           History

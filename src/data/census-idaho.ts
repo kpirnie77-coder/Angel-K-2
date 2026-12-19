@@ -9,7 +9,8 @@
  *   https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_gaz_counties_16.txt
  *   https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_gaz_place_16.txt
  *   https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/cities/totals/sub-est2025_16.csv
- * Retrieved 2026-12-18.
+ * Retrieved 2026-12-18. Dalton Gardens, Genesee, Grand View, Harrison, Juliaetta, Tetonia, Viola and Worley
+ * were added on 2026-12-19 from the same files when those towns joined Appendix A.
  */
 export type CensusGeo = { lat: number; lng: number; population: number | null; geoid: string };
 
@@ -922,5 +923,53 @@ export const CENSUS_CITIES: Record<string, CensusGeo> = {
     "lng": -116.677823,
     "population": 357,
     "geoid": "1612520"
+  },
+  "Dalton Gardens": {
+    "lat": 47.733412,
+    "lng": -116.767873,
+    "population": 2496,
+    "geoid": "1620350"
+  },
+  "Genesee": {
+    "lat": 46.551608,
+    "lng": -116.928389,
+    "population": 1094,
+    "geoid": "1630160"
+  },
+  "Grand View": {
+    "lat": 42.98514,
+    "lng": -116.093663,
+    "population": 461,
+    "geoid": "1632770"
+  },
+  "Harrison": {
+    "lat": 47.469458,
+    "lng": -116.808597,
+    "population": 222,
+    "geoid": "1635200"
+  },
+  "Juliaetta": {
+    "lat": 46.574737,
+    "lng": -116.70808,
+    "population": 644,
+    "geoid": "1642130"
+  },
+  "Tetonia": {
+    "lat": 43.814581,
+    "lng": -111.158664,
+    "population": 274,
+    "geoid": "1680470"
+  },
+  "Viola": {
+    "lat": 46.838885,
+    "lng": -117.018845,
+    "population": null,
+    "geoid": "1684430"
+  },
+  "Worley": {
+    "lat": 47.400533,
+    "lng": -116.919254,
+    "population": 248,
+    "geoid": "1688480"
   }
 };
