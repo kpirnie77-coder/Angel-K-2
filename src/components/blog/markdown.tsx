@@ -1,6 +1,9 @@
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Children, isValidElement, type ReactNode } from "react";
+import { youtubeId } from "@/lib/blog/validate";
+import { YouTubeEmbed } from "./youtube-embed";
 
 /**
  * Renders an article body. Posts are stored as MDX-compatible Markdown, but the
@@ -26,6 +29,16 @@ export function Markdown({ source }: { source: string }) {
               </a>
             ),
           img: () => null,
+          // A paragraph that is only a YouTube link becomes an embedded video.
+          p: ({ children }) => {
+            const only = Children.toArray(children).filter((c) => !(typeof c === "string" && !c.trim()));
+            if (only.length === 1 && isValidElement<{ href?: string; children?: ReactNode }>(only[0])) {
+              const href = only[0].props.href ?? "";
+              const id = youtubeId(href);
+              if (id) return <YouTubeEmbed id={id} url={href} title={textOf(only[0].props.children) || "Video"} />;
+            }
+            return <p>{children}</p>;
+          },
           table: ({ children }) => (
             <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
               <table>{children}</table>
@@ -37,4 +50,12 @@ export function Markdown({ source }: { source: string }) {
       </ReactMarkdown>
     </div>
   );
+}
+
+/** Plain text of rendered link children (the link's own words). */
+function textOf(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  return "";
 }

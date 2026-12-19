@@ -35,7 +35,8 @@ export function contentSecurityPolicy(env: Env = process.env): string {
     "img-src": ["'self'", "data:", "blob:", "https:"],
     "font-src": ["'self'", "data:"],
     "connect-src": ["'self'", ...(dev ? ["ws:"] : []), ...(ga ? GA.connect : []), ...(ads ? ADS.connect : [])],
-    "frame-src": ads ? ADS.frame : ["'none'"],
+    // YouTube's privacy-enhanced player, for videos embedded in articles.
+    "frame-src": ["https://www.youtube-nocookie.com", ...(ads ? ADS.frame : [])],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     // Checkout and the billing portal answer a form post with a redirect to Stripe; Google sign-in to Google.

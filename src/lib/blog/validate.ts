@@ -18,6 +18,21 @@ export type CheckContext = {
   fetchedUrls?: Set<string>;
 };
 
+/** The video id of a YouTube watch, Shorts or youtu.be link, or null. Such links on a line of their own are shown as an embedded video. */
+export function youtubeId(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:") return null;
+    const host = u.hostname.toLowerCase().replace(/^(www\.|m\.)/, "");
+    let id: string | null = null;
+    if (host === "youtu.be") id = u.pathname.slice(1);
+    else if (host === "youtube.com") id = u.pathname.startsWith("/shorts/") ? u.pathname.slice(8) : u.pathname === "/watch" ? u.searchParams.get("v") : null;
+    return id && /^[A-Za-z0-9_-]{11}$/.test(id.replace(/\/$/, "")) ? id.replace(/\/$/, "") : null;
+  } catch {
+    return null;
+  }
+}
+
 export function wordCount(md: string) {
   const text = md
     .replace(/```[\s\S]*?```/g, " ")
@@ -125,6 +140,8 @@ export function validateDraft(d: DraftInput, ctx: CheckContext): Check[] {
       if (!ctx.internalPaths.has(path)) err("link-internal", `"${l.text}" links to ${l.href}, which isn't a directory page we can link to.`);
       else internal.add(path);
     } else if (/^https?:\/\//i.test(l.href)) {
+      // A YouTube video is embedded, not cited, so it needn't be in the sources list.
+      if (youtubeId(l.href)) continue;
       if (!seen.has(normalizeUrl(l.href))) err("link-external", `"${l.text}" links to ${l.href}; link only to sources in the sources list.`);
     } else {
       err("link-other", `"${l.text}" has a link we can't use: ${l.href}`);

@@ -43,7 +43,7 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
                 datePublished: published.toISOString(),
                 dateModified: (updated ?? published).toISOString(),
                 mainEntityOfPage: siteUrl(path),
-                image: siteUrl(`${path}/opengraph-image`),
+                image: post.heroImageUrl ? (post.heroImageUrl.startsWith("/") ? siteUrl(post.heroImageUrl) : post.heroImageUrl) : siteUrl(`${path}/opengraph-image`),
                 articleSection: post.category?.name,
                 author: { "@type": "Organization", name: post.authorName, url: siteUrl("/editorial-policy") },
                 publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl("/") },
@@ -107,6 +107,12 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
         </dl>
         {post.aiAssisted ? <p className="mt-2 text-base text-muted-foreground">Drafted with AI assistance and reviewed by a person before publication.</p> : null}
       </header>
+      {post.heroImageUrl ? (
+        <figure className="mt-6">
+          {/* eslint-disable-next-line @next/next/no-img-element -- editor-supplied image, already sized */}
+          <img src={post.heroImageUrl} alt="" width={1344} height={756} className="aspect-video w-full rounded-lg object-cover" fetchPriority="high" />
+        </figure>
+      ) : null}
 
       <div className="mt-8">
         <Markdown source={post.bodyMdx} />

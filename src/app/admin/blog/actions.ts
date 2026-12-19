@@ -125,6 +125,8 @@ export async function savePost(id: string, _s: ActionState, fd: FormData): Promi
   if (bad.length) errors.sources = `Each line needs a title and an address, separated by "|". Check: ${bad[0]}`;
   const seoDescription = str(fd, "seoDescription");
   if (seoDescription && (seoDescription.length < 50 || seoDescription.length > 170)) errors.seoDescription = `Use 50–170 characters (now ${seoDescription.length}).`;
+  const heroImageUrl = str(fd, "heroImageUrl");
+  if (heroImageUrl && !/^\/[^/\s][^\s]*\.(jpe?g|png|webp|avif)$/i.test(heroImageUrl) && !/^https:\/\/[^\s]+$/i.test(heroImageUrl)) errors.heroImageUrl = "Use a path on this site ending in .jpg, .png, .webp or .avif, or an https address.";
   const reviewerIsAttorney = fd.get("reviewerIsAttorney") === "on";
   const reviewerName = str(fd, "reviewerName");
   if (reviewerIsAttorney && !reviewerName) errors.reviewerName = "Enter the reviewing attorney's name.";
@@ -141,6 +143,7 @@ export async function savePost(id: string, _s: ActionState, fd: FormData): Promi
     bodyMdx: body,
     sourceCitations: sources as unknown as Prisma.InputJsonValue,
     seoDescription: seoDescription || null,
+    heroImageUrl: heroImageUrl || null,
     reviewerName: reviewerName || null,
     reviewerTitle: str(fd, "reviewerTitle") || null,
     reviewerIsAttorney,

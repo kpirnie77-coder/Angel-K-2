@@ -4,10 +4,10 @@ import { contentSecurityPolicy } from "@/lib/csp";
 const directive = (csp: string, name: string) => csp.split("; ").find((d) => d.startsWith(name + " ")) ?? "";
 
 describe("contentSecurityPolicy", () => {
-  it("allows no third-party scripts or frames when analytics and ads are off", () => {
+  it("allows no third-party scripts, and only the YouTube player as a frame, when analytics and ads are off", () => {
     const csp = contentSecurityPolicy({ NODE_ENV: "production" });
     expect(directive(csp, "script-src")).toBe("script-src 'self' 'unsafe-inline'");
-    expect(directive(csp, "frame-src")).toBe("frame-src 'none'");
+    expect(directive(csp, "frame-src")).toBe("frame-src https://www.youtube-nocookie.com");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'self'");
     expect(csp).toContain("upgrade-insecure-requests");

@@ -75,6 +75,7 @@ export type PostFormValues = {
   bodyMdx: string;
   sources: string;
   seoDescription: string;
+  heroImageUrl: string;
   reviewerName: string;
   reviewerTitle: string;
   reviewerIsAttorney: boolean;
@@ -86,7 +87,7 @@ export function EditPostForm({ action, initial, attorneyRequired }: { action: Ac
       action={action}
       submitLabel="Save changes"
       pendingLabel="Saving and re-checking…"
-      labels={{ title: "Headline", category: "Category", sources: "Sources", seoDescription: "Search description", reviewerName: "Reviewer" }}
+      labels={{ title: "Headline", category: "Category", sources: "Sources", seoDescription: "Search description", heroImageUrl: "Featured image", reviewerName: "Reviewer" }}
     >
       {({ errors, values }) => {
         const v = (k: keyof PostFormValues) => (values[k] as string | undefined) ?? (initial[k] as string);
@@ -116,6 +117,9 @@ export function EditPostForm({ action, initial, attorneyRequired }: { action: Ac
             </Field>
             <Field id="seoDescription" label="Search description" hint="150–160 characters for search results. Leave blank to use the summary." error={errors.seoDescription}>
               {(d, i) => <Textarea id="seoDescription" name="seoDescription" rows={2} aria-describedby={d} aria-invalid={i} defaultValue={v("seoDescription")} key={`e${values.seoDescription}`} />}
+            </Field>
+            <Field id="heroImageUrl" label="Featured image" hint="Optional. A path on this site like /blog/my-image.jpg, or an https address. Shown at the top of the article and when it's shared." error={errors.heroImageUrl}>
+              {(d, i) => <Input id="heroImageUrl" name="heroImageUrl" autoComplete="off" aria-describedby={d} aria-invalid={i} defaultValue={v("heroImageUrl")} key={`h${values.heroImageUrl}`} />}
             </Field>
             <fieldset className="space-y-4 rounded-lg border border-border p-4">
               <legend className="px-1 font-semibold">Reviewer credited on the article</legend>

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { pageMetadata } from "@/lib/seo";
+import { siteUrl } from "@/lib/utils";
 import { INDEX_THRESHOLD } from "@/lib/flags";
 import { livePostWhere } from "@/lib/blog/live";
 import { BLOG_CATEGORIES } from "@/data/taxonomy";
@@ -34,7 +35,12 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const post = await findPost(slug);
   if (!post) return {};
   const meta = pageMetadata({ title: post.seoTitle ?? post.title, description: post.seoDescription ?? post.dek ?? post.title, path: `/blog/${slug}`, ogType: "article" });
-  return { ...meta, openGraph: { ...meta.openGraph, type: "article" as const, publishedTime: post.publishedAt?.toISOString(), modifiedTime: post.updatedAt.toISOString(), section: post.category?.name } };
+  return {
+    ...meta,
+    openGraph: { ...meta.openGraph, type: "article" as const, publishedTime: post.publishedAt?.toISOString(), modifiedTime: post.updatedAt.toISOString(), section: post.category?.name },
+    // The article's own share card (its featured photo or a title card), not the site logo.
+    twitter: { ...meta.twitter, images: [siteUrl(`/blog/${slug}/opengraph-image`)] },
+  };
 }
 
 export default async function BlogSlug({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string }> }) {

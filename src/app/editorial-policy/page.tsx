@@ -21,7 +21,6 @@ export default function Page() {
         <li>Drafts may be prepared with AI tools. We say so on every such article, and no article is published until a person has reviewed it.</li>
         <li>Research is limited to official Idaho sources (the Legislature, the courts, the Idaho State Bar and state agencies), published case law and established Idaho news outlets. Every source an article relies on is listed at the end with the date we retrieved it.</li>
         <li>Automated checks block approval if an article cites a bill, statute, case or docket number that doesn&apos;t appear in one of its sources.</li>
-        <li>Articles about legislation, rule changes or Idaho case law are reviewed by an Idaho-licensed attorney, who is credited by name.</li>
         <li>Articles give general information, not legal advice, and point readers to an Idaho lawyer for advice about their situation.</li>
       </ul>
       <h2 id="reviews">Visitor reviews</h2>
