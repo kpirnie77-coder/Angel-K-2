@@ -106,7 +106,7 @@ export function validateDraft(d: DraftInput, ctx: CheckContext): Check[] {
   if (!d.categorySlug) err("category", "Choose a category.");
 
   const words = wordCount(body);
-  if (words < WORDS.min || words > WORDS.max) err("length", `The article is ${words} words; it must be ${WORDS.min}–${WORDS.max}.`);
+  if (words < WORDS.min || words > WORDS.reviewMax) err("length", `The article is ${words} words; it must be ${WORDS.min}–${WORDS.reviewMax}.`);
 
   // Plain Markdown only: the site renders Markdown and never runs MDX code.
   if (/^\s*(import|export)\s/m.test(body)) err("mdx-code", "Remove import/export lines; articles are plain Markdown.");

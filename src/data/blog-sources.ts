@@ -24,7 +24,8 @@ export const SOURCE_DOMAINS = [
   "spokesman.com",
 ] as const;
 
-export const WORDS = { min: 900, max: 1400 };
+// min/max: what the automatic drafter aims for. reviewMax: the longest article the checks accept, for long-form guides written by hand.
+export const WORDS = { min: 900, max: 1400, reviewMax: 4500 };
 export const SOURCES = { min: 4, max: 8 };
 export const INTERNAL_LINKS = { min: 2, max: 3 };
 

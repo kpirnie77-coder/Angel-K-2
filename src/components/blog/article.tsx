@@ -12,6 +12,7 @@ import { flags } from "@/lib/flags";
 import { NewsletterSignup } from "@/components/newsletter/signup";
 import { newsletterEnabled } from "@/lib/newsletter";
 import { ShareButtons } from "./share-buttons";
+import { faqFromMarkdown, faqPageJsonLd } from "@/lib/blog/faq";
 
 export const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Boise" });
 
@@ -27,6 +28,7 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
     ...(post.category && catSlug ? [{ name: post.category.name, href: `/blog/${catSlug}` }] : []),
     { name: post.title, href: path },
   ];
+  const faqs = faqFromMarkdown(post.bodyMdx);
   const published = post.publishedAt ?? post.createdAt;
   const updated = post.updatedAt > published && post.updatedAt.getTime() - published.getTime() > 864e5 ? post.updatedAt : null;
   return (
@@ -59,6 +61,7 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
                 name: post.title,
                 ...(post.reviewerName ? { reviewedBy: { "@type": "Person", name: post.reviewerName }, lastReviewed: (post.reviewedAt ?? published).toISOString().slice(0, 10) } : {}),
               },
+              ...(faqs.length >= 2 ? [faqPageJsonLd(faqs)] : []),
             ]}
           />
         </>
