@@ -5,6 +5,7 @@ import { locationHubs, practiceAreaHubs } from "@/lib/sitemap";
 import { siteUrl } from "@/lib/utils";
 import type { Fetcher } from "@/lib/enrich/http";
 import { sendIssue, type SendBatch } from "@/lib/newsletter";
+import { pingWebSub } from "./feed";
 import { blocking, citationKeys, validateDraft, type BlogSource, type Check } from "./validate";
 
 export type StoredSource = BlogSource & { retrievedAt?: string | null };
@@ -95,6 +96,11 @@ export async function announce(db: PrismaClient, post: BlogPost, hooks: PublishH
     if (!post.indexNowAt && (await pingIndexNow([siteUrl(`/blog/${post.slug}`), siteUrl("/blog")], hooks))) data.indexNowAt = new Date();
   } catch (e) {
     console.error(`[blog] IndexNow failed: ${(e as Error).message}`);
+  }
+  try {
+    await pingWebSub(hooks.fetcher);
+  } catch (e) {
+    console.error(`[blog] WebSub failed: ${(e as Error).message}`);
   }
   try {
     if (!post.newsletterAt && (await newsletterHook(post, hooks))) data.newsletterAt = new Date();

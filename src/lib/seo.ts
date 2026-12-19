@@ -19,7 +19,7 @@ export function pageMetadata({ title, description, path, index = true, ogType = 
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description: desc,
-    alternates: { canonical: url },
+    alternates: { canonical: url, types: { "application/rss+xml": [{ url: siteUrl("/feed.xml"), title: "IdahoLegal.org blog" }] } },
     robots: index ? { index: true, follow: true } : { index: false, follow: true },
     openGraph: { title, description: desc, url, siteName: SITE_NAME, type: ogType, locale: "en_US", images: [OG_IMAGE] },
     twitter: { card: "summary_large_image", title, description: desc, images: [OG_IMAGE.url] },

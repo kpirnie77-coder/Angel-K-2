@@ -208,6 +208,7 @@ run("pipeline and review gate", () => {
     expect(post.status).toBe("PUBLISHED");
     expect(post.indexNowAt).not.toBeNull();
     expect(pinged[0]).toContain(`/blog/${post.slug}`);
+    expect(pinged.some((p) => p.startsWith("https://pubsubhubbub.appspot.com/") && p.includes("feed.xml"))).toBe(true);
     delete process.env.INDEXNOW_KEY;
   });
 });
