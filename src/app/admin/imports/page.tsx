@@ -35,6 +35,9 @@ export default async function Imports({ searchParams }: { searchParams: Promise<
       <p className="mt-4">
         <Link href="/admin/imports/held" className="link">Review held listings</Link>: rows held back from earlier imports, re-checked and ready to publish.
       </p>
+      <p className="mt-2">
+        <Link href="/admin/imports/practice-areas" className="link">Add researched practice areas</Link>: practice areas found on firm websites and directory profiles for listings that came in with none.
+      </p>
       <section aria-labelledby="jobs-h" className="mt-10">
         <h2 id="jobs-h" className="text-2xl font-bold">
           History

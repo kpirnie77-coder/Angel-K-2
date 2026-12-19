@@ -429,3 +429,11 @@ export async function publishHeldListings() {
   revalidatePath("/", "layout");
   redirect(`/admin/imports/held?msg=published&n=${r.published}&r=${r.remaining}`);
 }
+
+export async function applyResearchedPracticeAreas() {
+  const user = await requireRole("ADMIN", "/admin/imports/practice-areas");
+  const { applyResearchedAreas } = await import("@/lib/import/research");
+  const r = await applyResearchedAreas(prisma, user.id);
+  revalidatePath("/", "layout");
+  redirect(`/admin/imports/practice-areas?msg=added&n=${r.updated}`);
+}
