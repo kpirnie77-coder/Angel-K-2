@@ -30,6 +30,8 @@
   "vars": {
     "AUTH_TRUST_HOST": "true",
     "CONTACT_EMAIL": "info@idaholegal.org",
+    // IndexNow key: public by design. Must match public/<key>.txt.
+    "INDEXNOW_KEY": "07fb295a7b3149a609e084bedb8a0206",
     "NEXT_PUBLIC_SITE_URL": "https://idaholegal.org"
   }
 }

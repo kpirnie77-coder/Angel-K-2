@@ -59,7 +59,8 @@ export async function uniquePostSlug(db: PrismaClient | Prisma.TransactionClient
 
 export type PublishHooks = { fetcher?: Fetcher; sendBatch?: SendBatch };
 
-/** Tell IndexNow (Bing, Yandex, Seznam…) about a new or changed URL. Needs INDEXNOW_KEY. */
+/** Tell IndexNow (Bing, Yandex, Seznam…) about a new or changed URL. Needs INDEXNOW_KEY, with the
+ * same key in public/<key>.txt (root key file; /api/ is disallowed in robots.txt). */
 export async function pingIndexNow(urls: string[], hooks: PublishHooks = {}) {
   const key = process.env.INDEXNOW_KEY;
   if (!key) return false;
@@ -67,7 +68,7 @@ export async function pingIndexNow(urls: string[], hooks: PublishHooks = {}) {
   const r = await (hooks.fetcher ?? fetch)("https://api.indexnow.org/indexnow", {
     method: "POST",
     headers: { "content-type": "application/json; charset=utf-8" },
-    body: JSON.stringify({ host, key, keyLocation: siteUrl("/api/indexnow"), urlList: urls }),
+    body: JSON.stringify({ host, key, keyLocation: siteUrl(`/${key}.txt`), urlList: urls }),
     signal: AbortSignal.timeout(10_000),
   });
   return r.ok || r.status === 202;
