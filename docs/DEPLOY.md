@@ -138,7 +138,7 @@ Check: Vercel → **Cron Jobs** → **Run** on each; the response is JSON with c
   Vercel's server), `YELP_API_KEY`. Ratings stay hidden until you set
   `SHOW_THIRD_PARTY_RATINGS=true`. Google's and Yelp's official brand files are in place (`public/brand/`), so both
   can go on together.
-- **IndexNow**: `INDEXNOW_KEY` (any 8–128 hex characters), set in wrangler.jsonc vars. Put the same key in `public/<key>.txt` (the root key file engines check). `/api/indexnow` also serves it.
+- **IndexNow**: `INDEXNOW_KEY` (any 8–128 hex characters), set in wrangler.jsonc vars. Put the same key in `public/<key>.txt` (the root key file engines check). `/api/indexnow` also serves it. A daily job (`/api/cron/indexnow`, run with purge-removals) sends sitemap URLs changed in the last 26 hours; `?all=1` sends every URL.
 - **Ads**: see "Before turning on ads" below.
 - **Email newsletter** (built in, on at launch): set these two in Vercel (Production), then redeploy:
   `NEWSLETTER_ENABLED=true` and `MAILING_ADDRESS=Strategic Angel, 1795 W Broadway, Box 366, Idaho Falls, Idaho 83402` (the owner's postal address; US law requires one in every

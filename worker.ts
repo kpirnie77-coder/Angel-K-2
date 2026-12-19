@@ -7,9 +7,9 @@
 import { default as handler } from "./.open-next/worker.js";
 
 /** Cron expression (as in wrangler.jsonc "triggers") → route. */
-const SCHEDULE: Record<string, string> = {
+const SCHEDULE: Record<string, string | string[]> = {
   "17 10 * * *": "/api/cron/stripe-reconcile",
-  "43 9 * * *": "/api/cron/purge-removals",
+  "43 9 * * *": ["/api/cron/purge-removals", "/api/cron/indexnow"],
   "29 8 * * *": "/api/cron/enrich-websites",
   "0 13 * * 2,5": "/api/cron/blog-pipeline",
   "23 * * * *": "/api/cron/newsletter",
@@ -34,22 +34,25 @@ export default {
   },
 
   async scheduled(event: ScheduledEvent, env: Env, ctx: Ctx) {
-    const path = SCHEDULE[event.cron];
-    if (!path) {
+    const entry = SCHEDULE[event.cron];
+    if (!entry) {
       console.error(`No route for schedule "${event.cron}"`);
       return;
     }
+    const paths = Array.isArray(entry) ? entry : [entry];
     if (!env.CRON_SECRET) {
-      console.error("CRON_SECRET is not set; scheduled job skipped:", path);
+      console.error("CRON_SECRET is not set; scheduled job skipped:", paths.join(", "));
       return;
     }
     const origin = env.NEXT_PUBLIC_SITE_URL || "https://idaholegal.org";
-    const run = env.WORKER_SELF_REFERENCE.fetch(
-      new Request(new URL(path, origin), { headers: { authorization: `Bearer ${env.CRON_SECRET}` } }),
-    ).then(async (res) => {
-      const body = await res.text();
-      console.log(`${path} → ${res.status} ${body.slice(0, 500)}`);
-    });
-    ctx.waitUntil(run);
+    for (const path of paths) {
+      const run = env.WORKER_SELF_REFERENCE.fetch(
+        new Request(new URL(path, origin), { headers: { authorization: `Bearer ${env.CRON_SECRET}` } }),
+      ).then(async (res) => {
+        const body = await res.text();
+        console.log(`${path} → ${res.status} ${body.slice(0, 500)}`);
+      });
+      ctx.waitUntil(run);
+    }
   },
 };
