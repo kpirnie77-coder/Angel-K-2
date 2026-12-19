@@ -36,14 +36,14 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
     <div className="mx-auto max-w-3xl px-4 py-6">
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Blog", href: "/blog" }]} />
       <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Idaho legal news and guides</h1>
-      <p className="mt-3 text-lg">General information about Idaho law, written for Idaho residents and reviewed by a person before publication. Articles on legislation and case law are reviewed by an Idaho-licensed attorney. Nothing here is legal advice.</p>
+      <p className="mt-3 text-lg">General information about Idaho law, reviewed by a person before publication. Every article is written to inform and bring value to Idaho residents. Nothing here is legal advice.</p>
       <NewsletterLinkPanel kind={sp.newsletter} token={sp.token} />
       <CategoryNav />
       <div className="mt-8">
         {posts.length ? (
           <PostList posts={posts} />
         ) : (
-          <p className="text-lg">Our first articles are being written and reviewed. Every article is checked by a person, and articles about legislation and case law by an Idaho-licensed attorney, before publication.</p>
+          <p className="text-lg">Our first articles are being written. Every article is written to inform and bring value to Idaho residents.</p>
         )}
       </div>
       <Pagination page={page} pages={Math.ceil(count / PER_PAGE)} href={(p) => (p > 1 ? `/blog?page=${p}` : "/blog")} />
