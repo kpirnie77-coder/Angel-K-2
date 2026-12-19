@@ -37,7 +37,11 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const meta = pageMetadata({ title: post.seoTitle ?? post.title, description: post.seoDescription ?? post.dek ?? post.title, path: `/blog/${slug}`, ogType: "article" });
   return {
     ...meta,
-    openGraph: { ...meta.openGraph, type: "article" as const, publishedTime: post.publishedAt?.toISOString(), modifiedTime: post.updatedAt.toISOString(), section: post.category?.name },
+    openGraph: {
+      ...meta.openGraph,
+      type: "article" as const,
+      // The article's share card: its featured photo with the title, or a title card.
+      images: [{ url: siteUrl(`/blog/${slug}/opengraph-image`), width: 1200, height: 630, alt: post.title }], publishedTime: post.publishedAt?.toISOString(), modifiedTime: post.updatedAt.toISOString(), section: post.category?.name },
     // The article's own share card (its featured photo or a title card), not the site logo.
     twitter: { ...meta.twitter, images: [siteUrl(`/blog/${slug}/opengraph-image`)] },
   };

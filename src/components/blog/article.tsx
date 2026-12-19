@@ -11,6 +11,7 @@ import { AdSlot } from "@/components/ads/ad-slot";
 import { flags } from "@/lib/flags";
 import { NewsletterSignup } from "@/components/newsletter/signup";
 import { newsletterEnabled } from "@/lib/newsletter";
+import { ShareButtons } from "./share-buttons";
 
 export const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Boise" });
 
@@ -106,6 +107,7 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
           ) : null}
         </dl>
         {post.aiAssisted ? <p className="mt-2 text-base text-muted-foreground">Drafted with AI assistance and reviewed by a person before publication.</p> : null}
+        {preview ? null : <ShareButtons url={siteUrl(path)} title={post.title} summary={post.dek ?? post.seoDescription} />}
       </header>
       {post.heroImageUrl ? (
         <figure className="mt-6">
