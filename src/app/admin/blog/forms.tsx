@@ -81,7 +81,7 @@ export type PostFormValues = {
   reviewerIsAttorney: boolean;
 };
 
-export function EditPostForm({ action, initial, attorneyRequired }: { action: Act; initial: PostFormValues; attorneyRequired: boolean }) {
+export function EditPostForm({ action, initial }: { action: Act; initial: PostFormValues }) {
   return (
     <ActionForm
       action={action}
@@ -123,7 +123,6 @@ export function EditPostForm({ action, initial, attorneyRequired }: { action: Ac
             </Field>
             <fieldset className="space-y-4 rounded-lg border border-border p-4">
               <legend className="px-1 font-semibold">Reviewer credited on the article</legend>
-              {attorneyRequired ? <p className="text-sm">This category must be reviewed by an Idaho-licensed attorney before it can be approved.</p> : null}
               <Field id="reviewerName" label="Reviewer's name" error={errors.reviewerName}>
                 {(d, i) => <Input id="reviewerName" name="reviewerName" autoComplete="off" aria-describedby={d} aria-invalid={i} defaultValue={v("reviewerName")} key={`r${values.reviewerName}`} />}
               </Field>

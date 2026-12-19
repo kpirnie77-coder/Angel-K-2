@@ -1,5 +1,4 @@
 import type { BlogPost, Prisma, PrismaClient } from "@prisma/client";
-import { ATTORNEY_REVIEW_CATEGORIES } from "@/data/blog-sources";
 import { BLOG_CATEGORIES } from "@/data/taxonomy";
 import { slugify } from "@/lib/normalize";
 import { locationHubs, practiceAreaHubs } from "@/lib/sitemap";
@@ -34,9 +33,6 @@ export function checkPost(post: Pick<BlogPost, "title" | "dek" | "bodyMdx" | "so
     // On review, sources the editor added are vouched for by the editor, so fetchedUrls isn't enforced here.
     { internalPaths, verifiedCitations: new Set(post.verifiedCitations) },
   );
-  if (post.categorySlug && ATTORNEY_REVIEW_CATEGORIES.has(post.categorySlug) && !post.reviewerIsAttorney) {
-    checks.push({ level: "error", code: "attorney-review", message: "This category needs review by an Idaho-licensed attorney. Record the reviewing attorney before approving." });
-  }
   return checks;
 }
 

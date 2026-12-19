@@ -4,7 +4,6 @@ import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/authz";
 import { Button } from "@/components/ui/button";
 import { BlogArticle } from "@/components/blog/article";
-import { ATTORNEY_REVIEW_CATEGORIES } from "@/data/blog-sources";
 import { fromBlogCategorySlug, sourcesOf } from "@/lib/blog/posts";
 import type { Check } from "@/lib/blog/validate";
 import { wordCount } from "@/lib/blog/validate";
@@ -123,7 +122,7 @@ export default async function ReviewPost({ params, searchParams }: { params: Pro
       {reviewable ? (
         <section aria-labelledby="approve" className="mt-8 max-w-3xl rounded-lg border-2 border-border p-5">
           <h2 id="approve" className="text-2xl font-bold">Approve</h2>
-          <p className="mt-1">Approving re-runs every check. {ATTORNEY_REVIEW_CATEGORIES.has(categorySlug) ? "This category also needs an Idaho-licensed attorney recorded as reviewer." : "Record a reviewer below first."}</p>
+          <p className="mt-1">Approving re-runs every check. Record a reviewer below first.</p>
           <div className="mt-3">
             <ApproveForm action={approve.bind(null, post.id)} canApprove={!errors.length && Boolean(post.reviewerName)} />
           </div>
@@ -144,7 +143,6 @@ export default async function ReviewPost({ params, searchParams }: { params: Pro
         <div className="mt-3">
           <EditPostForm
             action={savePost.bind(null, post.id)}
-            attorneyRequired={ATTORNEY_REVIEW_CATEGORIES.has(categorySlug)}
             initial={{
               title: post.title,
               dek: post.dek ?? "",

@@ -24,9 +24,6 @@ export const SOURCE_DOMAINS = [
   "spokesman.com",
 ] as const;
 
-/** Categories where an Idaho-licensed attorney must review before publication. */
-export const ATTORNEY_REVIEW_CATEGORIES = new Set(["legislation-rule-changes", "idaho-case-law"]);
-
 export const WORDS = { min: 900, max: 1400 };
 export const SOURCES = { min: 4, max: 8 };
 export const INTERNAL_LINKS = { min: 2, max: 3 };

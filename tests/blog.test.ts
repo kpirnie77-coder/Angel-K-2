@@ -195,12 +195,8 @@ run("pipeline and review gate", () => {
 
     const actor = { actorId: "u_admin", now: new Date("2027-01-13T15:00:00Z") };
     expect((await approvePost(prisma, id, actor, internalPaths)).ok).toBe(false); // no reviewer
-    await prisma.blogPost.update({ where: { id }, data: { reviewerName: "Pat Reviewer", reviewerIsAttorney: false } });
-    const noAttorney = await approvePost(prisma, id, actor, internalPaths);
-    expect(noAttorney.ok).toBe(false);
-    expect(noAttorney.ok ? [] : noAttorney.errors.map((e) => e.code)).toContain("attorney-review");
-
-    await prisma.blogPost.update({ where: { id }, data: { reviewerIsAttorney: true, reviewerTitle: "Attorney licensed in Idaho" } });
+    // Any named reviewer can approve, in every category (no attorney requirement).
+    await prisma.blogPost.update({ where: { id }, data: { reviewerName: "Pat Reviewer", reviewerTitle: "Editor", reviewerIsAttorney: false } });
     process.env.INDEXNOW_KEY = "vitestkey";
     const pinged: string[] = [];
     const hooks = { fetcher: async (url: string, init?: RequestInit) => (pinged.push(`${url} ${init?.body}`), new Response(null, { status: 202 })) };

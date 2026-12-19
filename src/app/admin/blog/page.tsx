@@ -74,7 +74,7 @@ export default async function AdminBlog({ searchParams }: { searchParams: Promis
       <h1 className="text-3xl font-bold">Blog</h1>
       {msg ? <p role="status" className="mt-4 rounded-lg border-2 border-success p-3 font-semibold">{msg}</p> : null}
       <p className="mt-2 max-w-3xl">
-        Every Tuesday and Friday at 6 a.m. Mountain, the writer takes the top topic from the queue (or, if the queue is empty, the newest suggestion), researches it on approved sources and puts a draft here for review. Nothing is published until someone approves it. Legislation and case-law articles also need an Idaho-licensed attorney as reviewer.
+        Every Tuesday and Friday at 6 a.m. Mountain, the writer takes the top topic from the queue (or, if the queue is empty, the newest suggestion), researches it on approved sources and puts a draft here for review. Nothing is published until someone approves it.
       </p>
       {!canGenerate ? (
         <p className="mt-3 max-w-3xl rounded-lg border-2 border-border p-3">
