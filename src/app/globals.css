@@ -20,6 +20,7 @@
   --featured-bg: #fff7e0;
   --featured-border: #a35c00; /* 4.8:1 */
   --featured-foreground: #6b3b00;
+  --featured-accent: #c0262d;  /* thin red frame on paid placements; 5.9:1 on white */
   --danger: #a4161a;          /* 7.8:1 */
   --success: #146c2e;         /* 6.5:1 */
 }
@@ -38,6 +39,7 @@
   --featured-bg: #2a2111;
   --featured-border: #e0a040;
   --featured-foreground: #ffd99a;
+  --featured-accent: #ff6b6b;
   --danger: #ff9b9b;
   --success: #7fd99a;
 }
@@ -56,6 +58,7 @@
   --color-featured-bg: var(--featured-bg);
   --color-featured-border: var(--featured-border);
   --color-featured-foreground: var(--featured-foreground);
+  --color-featured-accent: var(--featured-accent);
   --color-danger: var(--danger);
   --color-success: var(--success);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

@@ -15,7 +15,7 @@ export async function FeaturedBlock({ scope, headingLevel = 2 }: { scope: Scope 
   if (!orgs.length) return null;
   const H = `h${headingLevel}` as "h2" | "h3";
   return (
-    <section aria-labelledby="featured-heading" className="featured-block mb-10 rounded-lg border-2 border-featured-border bg-featured-bg p-4">
+    <section aria-labelledby="featured-heading" className="featured-block mb-10 rounded-lg border border-featured-accent bg-featured-bg p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <H id="featured-heading" className="text-xl font-bold text-featured-foreground">
           Featured <span className="text-base font-semibold">(paid placement)</span>
@@ -30,7 +30,7 @@ export async function FeaturedBlock({ scope, headingLevel = 2 }: { scope: Scope 
           const phone = formatPhone(o.phone);
           return (
             <li key={o.id}>
-              <article className="flex gap-4 rounded-md border border-border bg-background p-4">
+              <article className="flex gap-4 rounded-md border border-featured-accent bg-background p-4">
                 <Avatar name={o.name} src={o.logoUrl} />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold uppercase tracking-wide text-featured-foreground">Sponsored</p>
