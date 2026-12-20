@@ -13,6 +13,7 @@ import { NewsletterSignup } from "@/components/newsletter/signup";
 import { newsletterEnabled } from "@/lib/newsletter";
 import { ShareButtons } from "./share-buttons";
 import { faqFromMarkdown, faqPageJsonLd } from "@/lib/blog/faq";
+import { blogImageAlt } from "@/data/blog-image-alt";
 
 export const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Boise" });
 
@@ -46,7 +47,13 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
                 datePublished: published.toISOString(),
                 dateModified: (updated ?? published).toISOString(),
                 mainEntityOfPage: siteUrl(path),
-                image: post.heroImageUrl ? (post.heroImageUrl.startsWith("/") ? siteUrl(post.heroImageUrl) : post.heroImageUrl) : siteUrl(`${path}/opengraph-image`),
+                image: post.heroImageUrl
+                  ? {
+                      "@type": "ImageObject",
+                      url: post.heroImageUrl.startsWith("/") ? siteUrl(post.heroImageUrl) : post.heroImageUrl,
+                      ...(blogImageAlt(post.heroImageUrl) ? { caption: blogImageAlt(post.heroImageUrl) } : {}),
+                    }
+                  : siteUrl(`${path}/opengraph-image`),
                 articleSection: post.category?.name,
                 author: { "@type": "Organization", name: post.authorName, url: siteUrl("/editorial-policy") },
                 publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl("/") },
@@ -115,7 +122,7 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
       {post.heroImageUrl ? (
         <figure className="mt-6">
           {/* eslint-disable-next-line @next/next/no-img-element -- editor-supplied image, already sized */}
-          <img src={post.heroImageUrl} alt="" width={1344} height={756} className="aspect-video w-full rounded-lg object-cover" fetchPriority="high" />
+          <img src={post.heroImageUrl} alt={blogImageAlt(post.heroImageUrl)} width={1344} height={756} className="aspect-video w-full rounded-lg object-cover" fetchPriority="high" />
         </figure>
       ) : null}
 
