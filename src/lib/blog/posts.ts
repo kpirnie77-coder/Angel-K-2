@@ -1,7 +1,7 @@
 import type { BlogPost, Prisma, PrismaClient } from "@prisma/client";
 import { BLOG_CATEGORIES } from "@/data/taxonomy";
 import { slugify } from "@/lib/normalize";
-import { locationHubs, practiceAreaHubs } from "@/lib/sitemap";
+import { locationHubs, practiceAreaHubs, publishedListingPaths } from "@/lib/sitemap";
 import { siteUrl } from "@/lib/utils";
 import type { Fetcher } from "@/lib/enrich/http";
 import { sendIssue, type SendBatch } from "@/lib/newsletter";
@@ -14,11 +14,13 @@ export const AUTHOR_NAME = "IdahoLegal.org editorial team";
 export const blogCategorySlug = (categorySlug: string) => `blog-${categorySlug}`;
 export const fromBlogCategorySlug = (slug: string | null | undefined) => (slug?.startsWith("blog-") ? slug.slice(5) : slug ?? null);
 
-/** Directory pages an article may link to: the indexable hubs plus the three statewide indexes. */
+/** Directory pages an article may link to: the indexable hubs, the three statewide indexes and every
+ * published listing (so an article can link a lawyer's name to their listing; listing links don't
+ * count toward the hub-link limit). */
 export async function internalLinkTargets() {
-  const [places, areas] = await Promise.all([locationHubs(), practiceAreaHubs()]);
+  const [places, areas, listings] = await Promise.all([locationHubs(), practiceAreaHubs(), publishedListingPaths()]);
   const strip = (loc: string) => loc.replace(siteUrl("/").replace(/\/$/, ""), "") || "/";
-  const all = ["/lawyers", "/law-firms", "/legal-services", ...places.map((e) => strip(e.loc)), ...areas.map((e) => strip(e.loc))];
+  const all = ["/lawyers", "/law-firms", "/legal-services", ...places.map((e) => strip(e.loc)), ...areas.map((e) => strip(e.loc)), ...listings];
   // A shorter list for the model: statewide practice areas and the location hubs.
   const forPrompt = all.filter((p) => p.split("/").length === 2 || p.startsWith("/lawyers/") || /^\/[^/]+\/(boise|meridian|nampa|idaho-falls|pocatello|coeur-d-alene|twin-falls)$/.test(p));
   return { paths: new Set(all), forPrompt };

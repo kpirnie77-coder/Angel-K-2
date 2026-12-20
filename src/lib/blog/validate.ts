@@ -10,7 +10,7 @@ export type BlogSource = { title: string; url: string; publisher?: string };
 export type DraftInput = { title: string; dek?: string | null; categorySlug: string | null; bodyMdx: string; sources: BlogSource[] };
 export type Check = { level: "error" | "warning"; code: string; message: string };
 export type CheckContext = {
-  /** Directory paths the article may link to (indexable hubs). */
+  /** Directory paths the article may link to: indexable hubs, plus published listings (/listing/…). */
   internalPaths: Set<string>;
   /** Citation keys found in the fetched sources (see citationKeys). */
   verifiedCitations: Set<string>;
@@ -138,7 +138,8 @@ export function validateDraft(d: DraftInput, ctx: CheckContext): Check[] {
     if (l.href.startsWith("/")) {
       const path = l.href.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
       if (!ctx.internalPaths.has(path)) err("link-internal", `"${l.text}" links to ${l.href}, which isn't a directory page we can link to.`);
-      else internal.add(path);
+      // A lawyer's or firm's own listing (linked from their name) doesn't count toward the 2–3 hub links.
+      else if (!path.startsWith("/listing/")) internal.add(path);
     } else if (/^https?:\/\//i.test(l.href)) {
       // A YouTube video is embedded, not cited, so it needn't be in the sources list.
       if (youtubeId(l.href)) continue;

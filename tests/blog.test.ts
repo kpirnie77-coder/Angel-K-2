@@ -47,6 +47,20 @@ describe("editorial checks", () => {
     expect(errors).toEqual([]);
   });
 
+  it("lets a name link to a published listing without counting it as a hub link", () => {
+    const paths = new Set([...internalPaths, "/listing/tyler-rounds-caldwell"]);
+    const errs = (extra: string) =>
+      validateDraft(draft({ bodyMdx: body({ extra }) }), { internalPaths: paths, verifiedCitations: verified })
+        .filter((c) => c.level === "error")
+        .map((c) => c.code);
+    expect(errs("Ask [Tyler Rounds](/listing/tyler-rounds-caldwell) about it.")).toEqual([]);
+    // An unknown or unpublished listing is still refused.
+    expect(errs("Ask [Someone](/listing/not-a-listing-boise) about it.")).toEqual(["link-internal"]);
+    // Listing links alone don't satisfy the 2–3 hub links.
+    const only = body().replace("[Boise lawyers](/lawyers/boise)", "[Tyler Rounds](/listing/tyler-rounds-caldwell)");
+    expect(validateDraft(draft({ bodyMdx: only }), { internalPaths: paths, verifiedCitations: verified }).map((c) => c.code)).toContain("internal-links");
+  });
+
   it("normalizes citations written different ways", () => {
     const keys = citationKeys("House Bill No. 101, H.B. 101, H0101 and § 18-8004, Section 18-8004, Idaho Code and Idaho Code section 18-8004; State v. Smith; Docket No. 49012-2021").map((c) => c.key);
     expect(new Set(keys)).toEqual(new Set(["bill:H101", "code:18-8004", "case:state v. smith", "docket:49012"]));

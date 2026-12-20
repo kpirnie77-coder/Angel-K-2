@@ -96,6 +96,15 @@ export async function listingCount() {
   return orgs + attorneys;
 }
 
+/** Paths of every live listing page (/listing/<slug>), the same set the listing sitemaps cover. */
+export async function publishedListingPaths(): Promise<string[]> {
+  const [orgs, attorneys] = await Promise.all([
+    prisma.organization.findMany({ where: { status: "PUBLISHED" }, select: { slug: true } }),
+    prisma.attorney.findMany({ where: { status: "PUBLISHED", OR: [{ organizationId: null }, { organization: { status: "PUBLISHED" } }] }, select: { slug: true } }),
+  ]);
+  return [...orgs, ...attorneys].map((l) => `/listing/${l.slug}`);
+}
+
 /** Listings chunk n (1-based): organizations first, then attorneys. */
 export async function listingChunk(n: number): Promise<SitemapEntry[]> {
   const orgTotal = await prisma.organization.count({ where: { status: "PUBLISHED" } });
