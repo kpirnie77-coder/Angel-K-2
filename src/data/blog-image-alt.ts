@@ -4,6 +4,8 @@
  * decorative (empty alt), since the headline sits right above it.
  */
 export const BLOG_IMAGE_ALT: Record<string, string> = {
+  "/blog/idaho-medical-debt-patient-act-2026.jpg":
+    "Gold scales of justice balancing a stethoscope against a stack of medical bills, beside a wooden gavel on a marble table, with snow-capped Idaho mountains, a river and pine forest through the window",
   "/blog/2026-idaho-state-bar-award-recipients.jpg":
     "A crystal award, a judge's gavel, brass scales of justice and a leather law book on a polished table beside white syringa blossoms and autumn leaves, with the Idaho State Capitol and the Boise foothills at sunset through the window",
   "/blog/idaho-supreme-court-property-line-lake-dock-ruling-2026.jpg":
