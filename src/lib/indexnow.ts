@@ -32,7 +32,7 @@ export async function submitIndexNow(urls: string[], fetcher: Fetcher = fetch) {
       body: JSON.stringify({ host, key, keyLocation: siteUrl(`/${key}.txt`), urlList }),
       signal: AbortSignal.timeout(20_000),
     });
-    if (!(r.ok || r.status === 202)) throw new Error(`IndexNow answered ${r.status}`);
+    if (!(r.ok || r.status === 202)) throw new Error(`IndexNow answered ${r.status} ${(await r.text().catch(() => "")).slice(0, 200)}`.trim());
     sent += urlList.length;
   }
   return sent;

@@ -15,9 +15,19 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const hours = Math.min(Math.max(Number(q.get("hours")) || 26, 1), 24 * 365);
   const since = q.get("all") === "1" ? null : new Date(Date.now() - hours * 3600_000);
-  const urls = changedSince(await allSitemapEntries(), since);
-  const submitted = await submitIndexNow(urls);
-  // New or changed articles: tell the WebSub hubs that /feed.xml changed (backs up the publish-time ping).
-  const websub = urls.some((u) => new URL(u).pathname.startsWith("/blog/")) ? await pingWebSub() : [];
-  return NextResponse.json({ since, submitted, websub });
+  let step = "reading sitemap entries";
+  try {
+    const urls = changedSince(await allSitemapEntries(), since);
+    step = `submitting ${urls.length} URLs to IndexNow`;
+    const submitted = await submitIndexNow(urls);
+    // New or changed articles: tell the WebSub hubs that /feed.xml changed (backs up the publish-time ping).
+    step = "pinging WebSub hubs";
+    const websub = urls.some((u) => new URL(u).pathname.startsWith("/blog/")) ? await pingWebSub() : [];
+    return NextResponse.json({ since, submitted, websub });
+  } catch (e) {
+    // Log the reason: an unhandled throw here only shows a bare stack trace in Workers Logs.
+    const error = `${step}: ${(e as Error).message}`;
+    console.error(`[indexnow] ${error}`);
+    return NextResponse.json({ error }, { status: 502 });
+  }
 }
