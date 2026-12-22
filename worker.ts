@@ -13,8 +13,6 @@ const SCHEDULE: Record<string, string | string[]> = {
   "29 8 * * *": "/api/cron/enrich-websites",
   "0 13 * * 2,5": "/api/cron/blog-pipeline",
   "23 * * * *": "/api/cron/newsletter",
-  // TEMPORARY (Dec 22, 2026): one run of IndexNow with every sitemap URL, to see why the nightly job fails. Remove after.
-  "20 7 22 12 *": "/api/cron/indexnow?all=1",
 };
 
 type Env = {
