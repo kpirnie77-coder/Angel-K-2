@@ -1,5 +1,6 @@
 import { blogEntries, listingChunk, listingCount, LISTINGS_PER_SITEMAP, locationHubs, practiceAreaHubs, staticPages, type SitemapEntry } from "@/lib/sitemap";
 import { siteUrl } from "@/lib/utils";
+import { postIndexNow } from "@/lib/indexnow-post";
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -16,8 +17,9 @@ export function changedSince(entries: SitemapEntry[], since: Date | null) {
 }
 
 /**
- * Sends URLs to IndexNow (Bing, Yandex, Seznam, Naver, Yep) in batches of 10,000.
- * Needs INDEXNOW_KEY, with the same key in public/<key>.txt. Returns the number of URLs accepted.
+ * Sends URLs to IndexNow (Bing, Yandex, Seznam, Naver, Yep) in batches of 10,000, falling back to
+ * other endpoints when one is busy (lib/indexnow-post.ts). Needs INDEXNOW_KEY, with the same key in
+ * public/<key>.txt. Returns the number of URLs accepted.
  */
 export async function submitIndexNow(urls: string[], fetcher: Fetcher = fetch) {
   const key = process.env.INDEXNOW_KEY;
@@ -26,13 +28,9 @@ export async function submitIndexNow(urls: string[], fetcher: Fetcher = fetch) {
   let sent = 0;
   for (let i = 0; i < urls.length; i += 10_000) {
     const urlList = urls.slice(i, i + 10_000);
-    const r = await fetcher("https://api.indexnow.org/indexnow", {
-      method: "POST",
-      headers: { "content-type": "application/json; charset=utf-8" },
-      body: JSON.stringify({ host, key, keyLocation: siteUrl(`/${key}.txt`), urlList }),
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!(r.ok || r.status === 202)) throw new Error(`IndexNow answered ${r.status} ${(await r.text().catch(() => "")).slice(0, 200)}`.trim());
+    const r = await postIndexNow({ host, key, keyLocation: siteUrl(`/${key}.txt`), urlList }, fetcher);
+    if (!r.ok) throw new Error(`IndexNow refused: ${r.problems.join("; ")}`);
+    if (r.problems.length) console.warn(`[indexnow] sent through ${r.endpoint} after: ${r.problems.join("; ")}`);
     sent += urlList.length;
   }
   return sent;

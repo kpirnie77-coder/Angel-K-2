@@ -3,6 +3,7 @@ import { BLOG_CATEGORIES } from "@/data/taxonomy";
 import { slugify } from "@/lib/normalize";
 import { locationHubs, practiceAreaHubs, publishedListingPaths } from "@/lib/sitemap";
 import { siteUrl } from "@/lib/utils";
+import { postIndexNow } from "@/lib/indexnow-post";
 import type { Fetcher } from "@/lib/enrich/http";
 import { sendIssue, type SendBatch } from "@/lib/newsletter";
 import { pingWebSub } from "./feed";
@@ -64,13 +65,9 @@ export async function pingIndexNow(urls: string[], hooks: PublishHooks = {}) {
   const key = process.env.INDEXNOW_KEY;
   if (!key) return false;
   const host = new URL(siteUrl("/")).host;
-  const r = await (hooks.fetcher ?? fetch)("https://api.indexnow.org/indexnow", {
-    method: "POST",
-    headers: { "content-type": "application/json; charset=utf-8" },
-    body: JSON.stringify({ host, key, keyLocation: siteUrl(`/${key}.txt`), urlList: urls }),
-    signal: AbortSignal.timeout(10_000),
-  });
-  return r.ok || r.status === 202;
+  const r = await postIndexNow({ host, key, keyLocation: siteUrl(`/${key}.txt`), urlList: urls }, hooks.fetcher, 10_000);
+  if (r.problems.length) console.warn(`[blog] IndexNow ${r.ok ? `sent through ${r.endpoint} after` : "refused"}: ${r.problems.join("; ")}`);
+  return r.ok;
 }
 
 /**

@@ -25,7 +25,7 @@
   ],
   // Scheduled jobs (were vercel.json "crons"). worker.ts maps each schedule to its /api/cron route.
   "triggers": {
-    "crons": ["17 10 * * *", "43 9 * * *", "29 8 * * *", "0 13 * * 2,5", "23 * * * *", "30 6 22 12 *"]
+    "crons": ["17 10 * * *", "43 9 * * *", "29 8 * * *", "0 13 * * 2,5", "23 * * * *", "55 6 22 12 *"]
   },
   "vars": {
     "AUTH_TRUST_HOST": "true",
