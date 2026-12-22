@@ -3,6 +3,8 @@ import { SITE_DISCLAIMER } from "@/data/disclaimers";
 import { CookieSettingsButton } from "@/components/analytics/consent-banner";
 import { trackingConfigured } from "@/lib/consent";
 import { newsletterEnabled } from "@/lib/newsletter";
+import { BrandIcon } from "@/components/brand-icon";
+import { SOCIAL_PROFILES } from "@/data/social";
 
 const GROUPS = [
   { title: "Directory", links: [["/lawyers", "Lawyers by location"], ["/#practice-areas", "Practice areas"], ["/law-firms", "Law firms"], ["/legal-services", "Legal services"], ["/search", "Search"]] },
@@ -10,6 +12,9 @@ const GROUPS = [
   { title: "About", links: [["/about", "About us"], ["/editorial-policy", "Editorial policy"], ["/blog#newsletter", "Email newsletter"], ["/contact", "Contact"], ["/sitemap", "Site map"]] },
   { title: "Legal", links: [["/terms", "Terms of use"], ["/privacy", "Privacy policy"], ["/disclaimer", "Disclaimer"], ["/dmca", "DMCA and copyright"], ["/affiliate-disclaimer", "Affiliate disclaimer"], ["/accessibility", "Accessibility"]] },
 ] as const;
+
+const socialLink =
+  "inline-flex size-11 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export function SiteFooter() {
   return (
@@ -40,6 +45,30 @@ export function SiteFooter() {
             </nav>
           ))}
         </div>
+        <nav aria-labelledby="footer-social" className="mt-8 border-t border-border pt-8">
+          <h2 id="footer-social" className="mb-1 text-base font-bold">
+            Visit us on social media
+          </h2>
+          <p className="mb-3 max-w-2xl text-sm text-muted-foreground">
+            Follow IdahoLegal.org on YouTube, Facebook and X for plain-language videos and articles on Idaho law, legal news and
+            directory updates.
+          </p>
+          <ul className="flex flex-wrap gap-3">
+            {SOCIAL_PROFILES.map((p) => (
+              <li key={p.name}>
+                <a
+                  href={p.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${socialLink} ${p.hoverClass}`}
+                  aria-label={`IdahoLegal.org on ${p.name} (opens in a new window)`}
+                >
+                  <BrandIcon name={p.icon} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <p className="mt-8 max-w-3xl text-sm text-muted-foreground">{SITE_DISCLAIMER}</p>
         <p className="mt-2 text-sm text-muted-foreground">© {new Date().getFullYear()} IdahoLegal.org</p>
       </div>

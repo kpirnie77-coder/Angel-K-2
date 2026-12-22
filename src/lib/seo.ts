@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteUrl } from "@/lib/utils";
+import { SOCIAL_PROFILES } from "@/data/social";
 
 export const SITE_NAME = "IdahoLegal.org";
 
@@ -51,6 +52,7 @@ export function siteJsonLd() {
       logo: siteUrl("/brand/logo-square.png"),
       description: "A statewide directory of Idaho attorneys, law firms and legal service providers.",
       areaServed: { "@type": "State", name: "Idaho" },
+      sameAs: SOCIAL_PROFILES.map((p) => p.url),
     },
   ];
 }
