@@ -25,7 +25,7 @@ describe("postIndexNow", () => {
     const r = await postIndexNow(payload, fetcher);
     expect(r.ok).toBe(true);
     expect(r.endpoint).toBe(INDEXNOW_ENDPOINTS[2]);
-    expect(seen).toEqual(INDEXNOW_ENDPOINTS);
+    expect(seen).toEqual(INDEXNOW_ENDPOINTS.slice(0, 3));
     expect(r.problems[0]).toContain("429");
   });
 

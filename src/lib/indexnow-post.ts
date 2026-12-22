@@ -2,10 +2,17 @@ type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 /**
  * IndexNow endpoints, tried in order. Any participating engine shares submissions with the others,
- * so a fallback reaches the same engines. api.indexnow.org answers 429 to requests from Cloudflare
- * Workers (seen Dec 19–22, 2026), so Bing's own endpoint is next.
+ * so a fallback reaches the same engines. On Dec 22, 2026 api.indexnow.org and www.bing.com both
+ * answered the Worker 429 TooManyRequests and yandex.com answered 520, so the smaller engines follow.
  */
-export const INDEXNOW_ENDPOINTS = ["https://api.indexnow.org/indexnow", "https://www.bing.com/indexnow", "https://yandex.com/indexnow"];
+export const INDEXNOW_ENDPOINTS = [
+  "https://api.indexnow.org/indexnow",
+  "https://www.bing.com/indexnow",
+  "https://yandex.com/indexnow",
+  "https://search.seznam.cz/indexnow",
+  "https://searchadvisor.naver.com/indexnow",
+  "https://indexnow.yep.com/indexnow",
+];
 
 export type IndexNowPayload = { host: string; key: string; keyLocation: string; urlList: string[] };
 export type IndexNowResult = { ok: boolean; endpoint?: string; problems: string[] };
