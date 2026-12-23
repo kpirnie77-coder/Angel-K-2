@@ -448,7 +448,8 @@ export async function pullWebsiteLogos() {
 
 export async function removeListingLogo(fd: FormData) {
   const user = await requireRole("EDITOR", "/admin/imports/logos");
-  const ids = fd.getAll("listingId").map(String).filter(Boolean);
+  const ids = [...fd.getAll("listingId"), ...fd.getAll("group").flatMap((g) => String(g).split(","))].map(String).filter(Boolean);
+  const page = Number(fd.get("page")) || 1;
   const { removeLogo } = await import("@/lib/images/logo");
   for (const id of ids) {
     await removeLogo(prisma, id, user.id);
@@ -456,5 +457,5 @@ export async function removeListingLogo(fd: FormData) {
     await prisma.organization.update({ where: { id }, data: { logoCheckedAt: new Date(), logoCheckNote: "Logo removed by an editor" } });
   }
   revalidatePath("/", "layout");
-  redirect(`/admin/imports/logos?msg=removed&n=${ids.length}#gallery-h`);
+  redirect(`/admin/imports/logos?msg=removed&n=${ids.length}&page=${page}#gallery-h`);
 }

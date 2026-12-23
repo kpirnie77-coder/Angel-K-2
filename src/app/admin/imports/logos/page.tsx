@@ -103,7 +103,12 @@ export default async function Logos({ searchParams }: Props) {
                   ) : (
                     <p className="text-sm">{o.imageLicenseNote ?? "Added by an editor"}</p>
                   )}
+                  <div className="mt-2 flex items-center gap-2">
+                    <input type="checkbox" id={`pick-${o.id}`} name="group" value={g.map((x) => x.id).join(",")} form="remove-selected" className="h-5 w-5" />
+                    <label htmlFor={`pick-${o.id}`} className="text-sm">Select<span className="sr-only"> {label}</span></label>
+                  </div>
                   <form action={removeListingLogo} className="mt-2">
+                    <input type="hidden" name="page" value={page} />
                     {g.map((x) => <input key={x.id} type="hidden" name="listingId" value={x.id} />)}
                     <Button type="submit" variant="outline" size="sm">{g.length > 1 ? `Remove from all ${g.length}` : "Remove"}<span className="sr-only"> logo for {label}</span></Button>
                   </form>
@@ -112,6 +117,10 @@ export default async function Logos({ searchParams }: Props) {
             );
           })}
         </ul>
+        <form id="remove-selected" action={removeListingLogo} className="mt-4">
+          <input type="hidden" name="page" value={page} />
+          <Button type="submit" variant="outline">Remove selected logos</Button>
+        </form>
         {pages > 1 ? (
           <nav aria-label="Logo pages" className="mt-4 flex flex-wrap items-center gap-4">
             {page > 1 ? <Link href={pageHref(page - 1)} className="link">Previous page</Link> : null}
