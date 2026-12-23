@@ -8,17 +8,26 @@ import { pullWebsiteLogos, removeListingLogo } from "../../actions";
 export const metadata = { title: "Logos and headshots" };
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ msg?: string; sites?: string; added?: string; none?: string; show?: string }> };
+type Props = { searchParams: Promise<{ msg?: string; sites?: string; added?: string; none?: string; show?: string; page?: string }> };
+
+const PER_PAGE = 48;
 
 export default async function Logos({ searchParams }: Props) {
   const q = await searchParams;
   const stats = await autoLogoStats(prisma);
   const showAll = q.show === "all";
+  const where = { status: "PUBLISHED" as const, logoUrl: { not: null }, ...(showAll ? {} : { imageLicenseNote: { startsWith: AUTO_LICENSE_PREFIX } }) };
+  const total = await prisma.organization.count({ where });
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const page = Math.min(pages, Math.max(1, Number(q.page) || 1));
   const withLogos = await prisma.organization.findMany({
-    where: { status: "PUBLISHED", logoUrl: { not: null }, ...(showAll ? {} : { imageLicenseNote: { startsWith: AUTO_LICENSE_PREFIX } }) },
+    where,
     select: { id: true, name: true, city: true, slug: true, logoUrl: true, imageSourceUrl: true, imageLicenseNote: true },
     orderBy: { name: "asc" },
+    skip: (page - 1) * PER_PAGE,
+    take: PER_PAGE,
   });
+  const pageHref = (n: number) => `/admin/imports/logos?${showAll ? "show=all&" : ""}page=${n}#gallery-h`;
   return (
     <div>
       <p>
@@ -56,14 +65,14 @@ export default async function Logos({ searchParams }: Props) {
       </dl>
       {stats.waiting ? (
         <form action={pullWebsiteLogos} className="mt-4">
-          <Button type="submit">Pull logos for the next 20 websites</Button>
+          <Button type="submit">Pull logos for the next 50 websites</Button>
           <p className="mt-1 text-sm text-muted-foreground">Takes up to a couple of minutes. The daily website check also does a few each day.</p>
         </form>
       ) : null}
 
       <section aria-labelledby="gallery-h" className="mt-8">
         <h2 id="gallery-h" className="scroll-mt-4 text-2xl font-bold">
-          {showAll ? "Every listing with a logo" : "Logos added from firm websites"} ({withLogos.length})
+          {showAll ? "Every listing with a logo" : "Logos added from firm websites"} ({total})
         </h2>
         <p className="mt-1">
           {showAll ? <Link href="/admin/imports/logos#gallery-h" className="link">Show only logos added from websites</Link> : <Link href="/admin/imports/logos?show=all#gallery-h" className="link">Show every listing with a logo</Link>}
@@ -93,6 +102,13 @@ export default async function Logos({ searchParams }: Props) {
             </li>
           ))}
         </ul>
+        {pages > 1 ? (
+          <nav aria-label="Logo pages" className="mt-4 flex flex-wrap items-center gap-4">
+            {page > 1 ? <Link href={pageHref(page - 1)} className="link">Previous page</Link> : null}
+            <span>Page {page} of {pages}</span>
+            {page < pages ? <Link href={pageHref(page + 1)} className="link">Next page</Link> : null}
+          </nav>
+        ) : null}
       </section>
     </div>
   );

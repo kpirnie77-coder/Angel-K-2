@@ -441,7 +441,7 @@ export async function applyResearchedPracticeAreas() {
 export async function pullWebsiteLogos() {
   const user = await requireRole("ADMIN", "/admin/imports/logos");
   const { autoLogoBatch } = await import("@/lib/images/auto-logo");
-  const r = await autoLogoBatch(prisma, { limit: 20, actorId: user.id });
+  const r = await autoLogoBatch(prisma, { limit: 50, concurrency: 8, actorId: user.id });
   revalidatePath("/", "layout");
   redirect(`/admin/imports/logos?msg=pulled&sites=${r.sites}&added=${r.added}&none=${r.none}#result`);
 }
