@@ -12,7 +12,6 @@ import { ListingForm } from "../listing-form";
 import { checkLogos, deleteLogo, uploadLogo, useWebsiteLogo } from "./logo-actions";
 import { Avatar } from "@/components/avatar";
 import { Flash } from "@/components/flash";
-import { r2Configured } from "@/lib/images/r2";
 import { LOGO_MIN_PX } from "@/lib/images/inspect";
 import type { LogoCheck } from "@/lib/images/logo";
 
@@ -31,7 +30,6 @@ export default async function EditListing({ params, searchParams }: { params: Pr
   const website = org.sourceRecords.find((s) => s.sourceName === "Firm website");
   const wp = (website?.payload ?? {}) as { logoCandidates?: unknown[]; logoChecks?: LogoCheck[] };
   const checks = wp.logoChecks ?? [];
-  const storage = r2Configured();
   return (
     <div>
       <p><Link href="/admin/listings" className="link">← All listings</Link></p>
@@ -138,7 +136,6 @@ export default async function EditListing({ params, searchParams }: { params: Pr
         </div>
         <p className="mt-3 max-w-3xl text-muted-foreground">
           Only the firm&apos;s own logo: at least {LOGO_MIN_PX}×{LOGO_MIN_PX} pixels, not animated, and never a stock photo or a watermarked image. A person checks every logo before it&apos;s shown.
-          {!storage ? " Saving logos needs Cloudflare R2 (see Settings)." : ""}
         </p>
 
         <h3 className="mt-5 text-xl font-bold">From the firm&apos;s website</h3>
@@ -165,7 +162,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
                   <form action={useWebsiteLogo}>
                     <input type="hidden" name="listingId" value={org.id} />
                     <input type="hidden" name="url" value={c.url} />
-                    <Button type="submit" disabled={!storage}>Use this logo<span className="sr-only"> ({c.from})</span></Button>
+                    <Button type="submit">Use this logo<span className="sr-only"> ({c.from})</span></Button>
                   </form>
                 ) : null}
               </li>
@@ -185,7 +182,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
             <input type="checkbox" id="logo-permission" name="logo-permission" required className="mt-1 h-5 w-5" />
             <label htmlFor="logo-permission">The firm gave us this logo to use on its listing.</label>
           </div>
-          <Button type="submit" disabled={!storage}>Upload logo</Button>
+          <Button type="submit">Upload logo</Button>
         </form>
       </section>
 

@@ -81,6 +81,13 @@ the source of truth. Read "Decisions" first: they settle questions the spec leav
   - Logos (`lib/images/`): format, size and animation read from the file bytes (PNG/APNG, JPEG, GIF, WebP; SVG refused). Website
     candidates are fetched with `politeFetch` (`binary`), and an editor approves one or uploads a logo the firm sent. Approved files
     go to R2 (SigV4, checked against AWS's published example) with `imageSourceUrl` and `imageLicenseNote`, and appear in JSON-LD.
+    **Owner decision (2026-12-23):** listings show each firm's own logo pulled automatically from its own website
+    (`lib/images/auto-logo.ts`: schema.org logo > apple-touch-icon > icon > og:image, same byte checks, og:image wider than
+    2.2:1 refused; directory/review/social hosts, .edu/.gov and in-house employer sites skipped; one look per listing via
+    `logoCheckedAt`). Every auto logo is listed in Admin → Imports → Logos for an editor to remove; removed ones are never
+    re-added. Owners upload a logo or headshot from `/dashboard` (PNG/JPEG/WebP, 1.5 MB, 200 px), shown at once. Never copy
+    images from Justia, Avvo, Google or other directories. Without R2, files live in the `StoredImage` table and are served
+    from `/media/<key>` (`lib/images/store.ts`, immutable cache).
   - Emails (`lib/email-layout.ts`): one accessible HTML layout for every message (passes axe, reflows at 320 px). It's a string
     template rather than React Email, because `react-dom/server` can't be imported from App Router server code.
   - `components/flash.tsx`: post-redirect messages take focus, because Next drops the URL fragment on server-action redirects.

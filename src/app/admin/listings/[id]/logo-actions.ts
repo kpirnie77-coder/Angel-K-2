@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/authz";
 import { approveWebsiteLogo, checkLogoCandidates, removeLogo, storeLogo } from "@/lib/images/logo";
-import { r2Configured } from "@/lib/images/r2";
 
 const back = (id: string, msg: string, ok = true): never => redirect(`/admin/listings/${id}?logo=${encodeURIComponent(msg)}&ok=${ok ? 1 : 0}#logo-h`);
 
@@ -27,7 +26,6 @@ export async function checkLogos(fd: FormData) {
 export async function useWebsiteLogo(fd: FormData) {
   const user = await requireRole("EDITOR", "/admin/listings");
   const id = String(fd.get("listingId"));
-  if (!r2Configured()) back(id, "Image storage (Cloudflare R2) isn't set up yet, so logos can't be saved. See Settings.", false);
   let msg = "";
   try {
     const r = await approveWebsiteLogo(prisma, id, String(fd.get("url")), user.id);
@@ -46,7 +44,6 @@ export async function uploadLogo(fd: FormData) {
   const file = fd.get("logo-file");
   if (fd.get("logo-permission") !== "on") back(id, "Confirm that the firm gave you this logo to use.", false);
   if (!(file instanceof File) || !file.size) back(id, "Choose an image file to upload.", false);
-  if (!r2Configured()) back(id, "Image storage (Cloudflare R2) isn't set up yet, so logos can't be saved. See Settings.", false);
   let msg = "";
   try {
     const bytes = new Uint8Array(await (file as File).arrayBuffer());

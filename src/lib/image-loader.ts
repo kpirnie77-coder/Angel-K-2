@@ -6,7 +6,8 @@
  */
 export default function cloudflareLoader({ src, width, quality }: { src: string; width: number; quality?: number }) {
   const host = process.env.NEXT_PUBLIC_IMAGE_HOST;
-  if (!host || src.startsWith("data:")) return src;
+  // Files kept in the database (/media/…) are served as they are.
+  if (!host || src.startsWith("data:") || src.startsWith("/media/")) return src;
   const path = src.startsWith(host) ? src.slice(host.length) : src;
   if (/^https?:/.test(path)) return src; // remote original not on our host
   return `${host}/cdn-cgi/image/width=${width},quality=${quality ?? 75},format=auto${path.startsWith("/") ? "" : "/"}${path}`;

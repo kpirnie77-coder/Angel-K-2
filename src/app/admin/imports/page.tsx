@@ -38,6 +38,9 @@ export default async function Imports({ searchParams }: { searchParams: Promise<
       <p className="mt-2">
         <Link href="/admin/imports/practice-areas" className="link">Add researched practice areas</Link>: practice areas found on firm websites and directory profiles for listings that came in with none.
       </p>
+      <p className="mt-2">
+        <Link href="/admin/imports/logos" className="link">Logos and headshots</Link>: pull each firm&apos;s own logo from its website, and review or remove the logos listings show.
+      </p>
       <section aria-labelledby="jobs-h" className="mt-10">
         <h2 id="jobs-h" className="text-2xl font-bold">
           History

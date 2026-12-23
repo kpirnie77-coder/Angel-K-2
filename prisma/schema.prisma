@@ -165,6 +165,9 @@ model Organization {
   logoUrl                String?
   imageSourceUrl         String?
   imageLicenseNote       String?
+  // When the automatic logo pass last looked at this listing's website, and what it found.
+  logoCheckedAt          DateTime?
+  logoCheckNote          String?
   photoUrls              String[]
   addressLine1           String?
   addressLine2           String?
@@ -786,4 +789,14 @@ model PrivacyRequest {
 
   @@index([status, dueAt])
   @@index([emailHash])
+}
+
+/// Logo files kept in the database when Cloudflare R2 isn't configured. Served from /media/<key>.
+model StoredImage {
+  key         String   @id
+  bytes       Bytes
+  contentType String
+  width       Int
+  height      Int
+  createdAt   DateTime @default(now())
 }

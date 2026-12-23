@@ -11,6 +11,9 @@ import { availability, scopeOptions } from "@/lib/featured";
 import { cleanWebsite, domainOf, slugify, titleCaseName, toE164 } from "@/lib/normalize";
 import { lookupCity } from "@/data/idaho-geography";
 import { siteUrl } from "@/lib/utils";
+import { inspectImage, LOGO_MAX_BYTES } from "@/lib/images/inspect";
+import { removeLogo, storeLogo } from "@/lib/images/logo";
+import { OWNER_LICENSE_PREFIX } from "@/lib/images/auto-logo";
 
 export type ActionState = { ok?: boolean; message?: string; errors?: Record<string, string>; values?: Record<string, string> };
 
@@ -169,4 +172,45 @@ export async function requestEdit(organizationId: string, _prev: ActionState, fd
   const admin = (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim();
   if (admin) await sendEmail({ to: admin, subject: `Edit request: ${org.name}`, text: `${user.email} asked to change ${Object.keys(changes).join(", ")} on ${org.name}.\nReview: ${siteUrl("/admin/claims")}` });
   return { ok: true, message: "Thanks. Your changes are waiting for review, and we'll email you when they're live.", values: v };
+}
+
+const logoBack = (msg: string, ok: boolean): never => redirect(`/dashboard?logo=${encodeURIComponent(msg)}&ok=${ok ? 1 : 0}#listings-h`);
+
+/** An owner uploads their firm's logo or their own headshot for a listing they manage. Shown at once; editors can remove it. */
+export async function uploadOwnerLogo(organizationId: string, fd: FormData) {
+  const user = await requireUser("/dashboard");
+  const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { claimedByUserId: true, slug: true } });
+  if (!org || org.claimedByUserId !== user.id) logoBack("You can only change the image on a listing you manage.", false);
+  if (fd.get("logo-rights") !== "on") logoBack("Confirm that this is your firm's logo or your own photo.", false);
+  const file = fd.get("logo-file");
+  if (!(file instanceof File) || !file.size) logoBack("Choose an image file to upload.", false);
+  if ((file as File).size > LOGO_MAX_BYTES) logoBack("That file is larger than 1.5 MB. Choose a smaller image.", false);
+  let msg = "";
+  try {
+    const bytes = new Uint8Array(await (file as File).arrayBuffer());
+    const info = inspectImage(bytes);
+    if (info?.type === "gif") msg = "Use a PNG, JPEG or WebP image.";
+    else {
+      const r = await storeLogo(prisma, organizationId, bytes, { sourceUrl: null, licenseNote: `${OWNER_LICENSE_PREFIX}.`, actorId: user.id });
+      msg = r.ok ? "" : r.error;
+    }
+  } catch (e) {
+    msg = e instanceof Error ? e.message : String(e);
+  }
+  if (msg) logoBack(msg, false);
+  await prisma.organization.update({ where: { id: organizationId }, data: { logoCheckedAt: new Date(), logoCheckNote: "Uploaded by the owner" } });
+  revalidatePath(`/listing/${org!.slug}`);
+  revalidatePath("/", "layout");
+  logoBack("Your image is saved and now shows on your listing.", true);
+}
+
+export async function removeOwnerLogo(organizationId: string) {
+  const user = await requireUser("/dashboard");
+  const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { claimedByUserId: true, slug: true } });
+  if (!org || org.claimedByUserId !== user.id) logoBack("You can only change the image on a listing you manage.", false);
+  await removeLogo(prisma, organizationId, user.id);
+  await prisma.organization.update({ where: { id: organizationId }, data: { logoCheckedAt: new Date(), logoCheckNote: "Removed by the owner" } });
+  revalidatePath(`/listing/${org!.slug}`);
+  revalidatePath("/", "layout");
+  logoBack("Image removed. Your listing shows your initials instead.", true);
 }

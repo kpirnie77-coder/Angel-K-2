@@ -437,3 +437,22 @@ export async function applyResearchedPracticeAreas() {
   revalidatePath("/", "layout");
   redirect(`/admin/imports/practice-areas?msg=added&n=${r.updated}`);
 }
+
+export async function pullWebsiteLogos() {
+  const user = await requireRole("ADMIN", "/admin/imports/logos");
+  const { autoLogoBatch } = await import("@/lib/images/auto-logo");
+  const r = await autoLogoBatch(prisma, { limit: 20, actorId: user.id });
+  revalidatePath("/", "layout");
+  redirect(`/admin/imports/logos?msg=pulled&sites=${r.sites}&added=${r.added}&none=${r.none}#result`);
+}
+
+export async function removeListingLogo(fd: FormData) {
+  const user = await requireRole("EDITOR", "/admin/imports/logos");
+  const id = String(fd.get("listingId") ?? "");
+  const { removeLogo } = await import("@/lib/images/logo");
+  await removeLogo(prisma, id, user.id);
+  // Keep logoCheckedAt so the automatic pass never puts it back.
+  await prisma.organization.update({ where: { id }, data: { logoCheckedAt: new Date(), logoCheckNote: "Logo removed by an editor" } });
+  revalidatePath("/", "layout");
+  redirect(`/admin/imports/logos?msg=removed#gallery-h`);
+}

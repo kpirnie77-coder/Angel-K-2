@@ -96,5 +96,5 @@ export const BLOG_CATEGORIES = [
 export const RESERVED_SLUGS = new Set([
   "search", "lawyers", "law-firms", "legal-services", "listing", "claim", "advertise", "dashboard", "admin",
   "blog", "about", "contact", "privacy", "terms", "accessibility", "disclaimer", "editorial-policy",
-  "advertising-disclosure", "dmca", "affiliate-disclaimer", "sitemap", "api", "auth", "signin", "llms.txt", "robots.txt", "ads.txt",
+  "advertising-disclosure", "dmca", "affiliate-disclaimer", "sitemap", "api", "auth", "media", "signin", "llms.txt", "robots.txt", "ads.txt",
 ]);

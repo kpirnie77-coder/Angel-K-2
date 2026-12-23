@@ -114,9 +114,9 @@ function OrgProfile({ org }: { org: OrgData }) {
     url: siteUrl(`/listing/${org.slug}`),
     telephone: org.phone ?? undefined,
     email: org.email ?? undefined,
-    // Only an editor-approved logo stored on our image host.
-    logo: org.logoUrl ?? undefined,
-    image: org.logoUrl ?? undefined,
+    // Only a logo stored on our own image host (the firm's own, or uploaded by its owner).
+    logo: org.logoUrl ? (org.logoUrl.startsWith("/") ? siteUrl(org.logoUrl) : org.logoUrl) : undefined,
+    image: org.logoUrl ? (org.logoUrl.startsWith("/") ? siteUrl(org.logoUrl) : org.logoUrl) : undefined,
     address: { "@type": "PostalAddress", streetAddress: [org.addressLine1, org.addressLine2].filter(Boolean).join(", ") || undefined, addressLocality: org.city, addressRegion: "ID", postalCode: org.postalCode ?? undefined, addressCountry: "US" },
     geo: org.latitude && org.longitude ? { "@type": "GeoCoordinates", latitude: org.latitude, longitude: org.longitude } : undefined,
     areaServed: { "@type": "AdministrativeArea", name: `${org.county} County, Idaho` },

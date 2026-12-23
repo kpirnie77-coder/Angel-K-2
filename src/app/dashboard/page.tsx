@@ -5,7 +5,9 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { describeScope, scopePath } from "@/lib/featured";
-import { requestEdit, submitListing } from "@/app/owner-actions";
+import { removeOwnerLogo, requestEdit, submitListing, uploadOwnerLogo } from "@/app/owner-actions";
+import { Avatar } from "@/components/avatar";
+import { LOGO_MIN_PX } from "@/lib/images/inspect";
 import { hoursText } from "@/lib/edit-requests";
 import { formatPhone } from "@/lib/normalize";
 import { EditRequestForm } from "./edit-request-form";
@@ -19,7 +21,7 @@ export const dynamic = "force-dynamic";
 const SUB_STATUS: Record<string, string> = { active: "Active", trialing: "Active", past_due: "Payment failed: update your card", canceled: "Canceled", unpaid: "Ended (unpaid)", incomplete: "Waiting for payment", incomplete_expired: "Checkout expired" };
 const LISTING_STATUS: Record<string, string> = { PUBLISHED: "Published", DRAFT: "Waiting for review", UNPUBLISHED: "Not shown on the site", DUPLICATE: "Merged into another listing", CLOSED: "Closed" };
 
-type Props = { searchParams: Promise<{ claimed?: string; waitlisted?: string; error?: string }> };
+type Props = { searchParams: Promise<{ claimed?: string; waitlisted?: string; error?: string; logo?: string; ok?: string }> };
 
 export default async function Dashboard({ searchParams }: Props) {
   const user = await requireUser("/dashboard");
@@ -61,6 +63,11 @@ export default async function Dashboard({ searchParams }: Props) {
 
       {sp.claimed ? <p role="status" className="mt-4 rounded-lg border-2 border-success p-4 font-semibold">Your claim was approved. You now manage this listing.</p> : null}
       {sp.waitlisted ? <p role="status" className="mt-4 rounded-lg border-2 border-success p-4 font-semibold">You&apos;re on the waiting list. We&apos;ll email you when a position opens. You haven&apos;t been charged.</p> : null}
+      {sp.logo ? (
+        <p role={sp.ok === "1" ? "status" : "alert"} className={`mt-4 rounded-lg border-2 p-4 font-semibold ${sp.ok === "1" ? "border-success" : "border-danger"}`}>
+          {sp.logo}
+        </p>
+      ) : null}
       {sp.error === "billing" ? <p role="alert" className="mt-4 rounded-lg border-2 border-danger p-4 font-semibold">We couldn&apos;t open billing for that listing.</p> : null}
 
       <section aria-labelledby="listings-h" className="mt-8">
@@ -111,6 +118,32 @@ export default async function Dashboard({ searchParams }: Props) {
                       </ul>
                     </details>
                   ) : null}
+                  <details className="mt-4">
+                    <summary className="min-h-11 cursor-pointer py-2 font-semibold">{l.logoUrl ? "Change your logo or photo" : "Add your logo or photo"}<span className="sr-only">: {l.name}</span></summary>
+                    <div className="mt-3 flex flex-wrap items-start gap-4">
+                      <Avatar name={l.name} src={l.logoUrl} size={96} />
+                      <div className="min-w-0 flex-1">
+                        <p>{l.logoUrl ? "Your listing shows this image." : "Your listing shows your initials until you add an image."}</p>
+                        {l.logoUrl ? (
+                          <form action={removeOwnerLogo.bind(null, l.id)} className="mt-2">
+                            <Button type="submit" variant="outline" size="sm">Remove image<span className="sr-only"> from {l.name}</span></Button>
+                          </form>
+                        ) : null}
+                      </div>
+                    </div>
+                    <form action={uploadOwnerLogo.bind(null, l.id)} className="mt-4 max-w-xl space-y-3">
+                      <div>
+                        <label htmlFor={`logo-file-${l.id}`} className="block font-semibold">Firm logo or your headshot</label>
+                        <p id={`logo-hint-${l.id}`} className="text-sm text-muted-foreground">PNG, JPEG or WebP, up to 1.5 MB and at least {LOGO_MIN_PX}×{LOGO_MIN_PX} pixels. A square image looks best.</p>
+                        <input id={`logo-file-${l.id}`} name="logo-file" type="file" accept="image/png,image/jpeg,image/webp" required aria-describedby={`logo-hint-${l.id}`} className="mt-1 block min-h-11" />
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <input type="checkbox" id={`logo-rights-${l.id}`} name="logo-rights" required className="mt-1 h-5 w-5" />
+                        <label htmlFor={`logo-rights-${l.id}`}>This is our firm&apos;s logo or my own photo, and we have the right to use it.</label>
+                      </div>
+                      <Button type="submit">Upload image<span className="sr-only"> for {l.name}</span></Button>
+                    </form>
+                  </details>
                   <details className="mt-4">
                     <summary className="min-h-11 cursor-pointer py-2 font-semibold">Suggest changes to this listing<span className="sr-only">: {l.name}</span></summary>
                     {l.editRequests.length ? <p className="mt-2">You have changes waiting for review. You can send more; we&apos;ll review them together.</p> : null}

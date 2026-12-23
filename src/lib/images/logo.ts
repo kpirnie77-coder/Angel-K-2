@@ -2,12 +2,14 @@ import type { PrismaClient, Prisma } from "@prisma/client";
 import { politeFetch, type Fetcher } from "@/lib/enrich/http";
 import { WEBSITE_SOURCE } from "@/lib/enrich/firm-website";
 import { inspectImage, logoProblem, MIME } from "./inspect";
-import { contentHash, putObject } from "./r2";
+import { contentHash, type putObject } from "./r2";
+import { storeImage } from "./store";
 
 /**
  * Logos (spec §6): prefer the firm's own logo; reject anything under 200×200,
  * animated or not a real image. Stock photos and watermarks can't be detected
- * reliably, so a person approves every logo before it is copied to R2 and shown.
+ * reliably, so a person approves every logo here before it is copied to storage and shown.
+ * The automatic pass in ./auto-logo.ts lists what it adds for editors to review.
  */
 const PREFERENCE = ["schema.org logo", "apple-touch-icon", "icon", "og:image"];
 const MAX_CANDIDATES = 4;
@@ -43,7 +45,7 @@ export async function storeLogo(
   organizationId: string,
   bytes: Uint8Array,
   meta: { sourceUrl: string | null; licenseNote: string; actorId: string },
-  upload: typeof putObject = putObject,
+  upload: typeof putObject = storeImage,
 ) {
   const problem = logoProblem(bytes);
   if (problem) return { ok: false as const, error: problem };
