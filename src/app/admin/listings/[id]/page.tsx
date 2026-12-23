@@ -135,7 +135,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
           </div>
         </div>
         <p className="mt-3 max-w-3xl text-muted-foreground">
-          Only the firm&apos;s own logo: at least {LOGO_MIN_PX}×{LOGO_MIN_PX} pixels, not animated, and never a stock photo or a watermarked image. A person checks every logo before it&apos;s shown.
+          Only the firm&apos;s own logo or the lawyer&apos;s own photo: at least {LOGO_MIN_PX}×{LOGO_MIN_PX} pixels, not animated, and never a stock photo or a watermarked image. Logos pulled automatically from firm websites are listed for review in Imports → Logos and headshots.
         </p>
 
         <h3 className="mt-5 text-xl font-bold">From the firm&apos;s website</h3>

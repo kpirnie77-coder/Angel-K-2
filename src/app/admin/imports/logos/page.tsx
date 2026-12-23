@@ -89,7 +89,7 @@ export default async function Logos({ searchParams }: Props) {
             const label = g.length > 1 ? `${o.name} and ${g.length - 1} more` : o.name;
             return (
               <li key={o.logoUrl} className="flex items-start gap-3 rounded-lg border border-border p-3">
-                <Avatar name={o.name} src={o.logoUrl} size={80} />
+                <Avatar name={o.name} src={o.logoUrl} size={80} eager />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
                     <Link href={`/admin/listings/${o.id}`} className="link">{o.name}</Link>
