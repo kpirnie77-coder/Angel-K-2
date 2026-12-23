@@ -28,6 +28,17 @@ describe("which websites and images are used", () => {
     ]);
     expect(r.map((c) => c.url)).toEqual(["https://gem.example/logo.png", "https://gem.example/icon.png", "https://gem.example/og.jpg"]);
   });
+  it("only takes images from the firm's own domain or a website builder's file host", () => {
+    const r = rankCandidates(
+      [
+        { url: "https://spam.example/slot.jpg", from: "og:image" },
+        { url: "https://cdn.gem.example/logo.png", from: "schema.org logo" },
+        { url: "https://images.squarespace-cdn.com/x/logo.png", from: "icon" },
+      ],
+      "https://www.gem.example/",
+    );
+    expect(r.map((c) => c.url)).toEqual(["https://cdn.gem.example/logo.png", "https://images.squarespace-cdn.com/x/logo.png"]);
+  });
   it("refuses wide share banners but not wide declared logos", () => {
     expect(autoLogoProblem(png(1200, 630), "og:image")).toBeNull();
     expect(autoLogoProblem(png(1500, 400), "og:image")).toMatch(/wide banner/);

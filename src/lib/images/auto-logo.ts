@@ -51,13 +51,24 @@ export function websiteProblem(website: string | null): string | null {
 
 export type Candidate = { url: string; from: string };
 
-/** Candidates in preference order, without directory or social image hosts, one per URL. */
-export function rankCandidates(cands: Candidate[]): Candidate[] {
+// Website builders and CDNs that host a firm's own files on another domain.
+const SITE_BUILDER_HOSTS = ["squarespace.com", "squarespace-cdn.com", "wixstatic.com", "cloudfront.net", "wp.com", "filesafe.space", "godaddysites.com", "img1.wsimg.com", "weebly.com", "editmysite.com"];
+/** Last two labels of a host name, e.g. cdn.firm.com → firm.com. */
+const siteOf = (host: string) => host.split(".").slice(-2).join(".");
+
+/**
+ * Candidates in preference order, one per URL. An image must be on the firm's own domain
+ * (or a subdomain of it) or on a known website builder's file host: a hacked site can point
+ * its share image at a spam domain, and that must never reach a listing.
+ */
+export function rankCandidates(cands: Candidate[], website?: string): Candidate[] {
   const seen = new Set<string>();
+  const own = website ? hostOf(website) : null;
   return cands
     .filter((c) => {
       const h = hostOf(c.url);
       if (!h || matches(h, NOT_FIRM_HOSTS) || seen.has(c.url)) return false;
+      if (own && siteOf(h) !== siteOf(own) && !matches(h, SITE_BUILDER_HOSTS)) return false;
       seen.add(c.url);
       return AUTO_PREFERENCE.includes(c.from);
     })
@@ -92,7 +103,7 @@ async function pickForSite(db: PrismaClient, website: string, orgIds: string[], 
     if (!/html/i.test(page.contentType || "text/html")) return { ok: false, note: "Website isn't an HTML page" };
     cands = extractFromHtml(page.text, page.finalUrl).logoCandidates;
   }
-  const ranked = rankCandidates(cands).slice(0, MAX_TRIES_PER_SITE);
+  const ranked = rankCandidates(cands, website).slice(0, MAX_TRIES_PER_SITE);
   if (!ranked.length) return { ok: false, note: "No logo found on the website" };
   const problems: string[] = [];
   for (const c of ranked) {
