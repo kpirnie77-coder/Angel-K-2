@@ -8,26 +8,30 @@ import { pullWebsiteLogos, removeListingLogo } from "../../actions";
 export const metadata = { title: "Logos and headshots" };
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ msg?: string; sites?: string; added?: string; none?: string; show?: string; page?: string }> };
+type Props = { searchParams: Promise<{ msg?: string; sites?: string; added?: string; none?: string; show?: string; page?: string; n?: string }> };
 
-const PER_PAGE = 48;
+const PER_PAGE = 30;
 
 export default async function Logos({ searchParams }: Props) {
   const q = await searchParams;
   const stats = await autoLogoStats(prisma);
   const showAll = q.show === "all";
   const where = { status: "PUBLISHED" as const, logoUrl: { not: null }, ...(showAll ? {} : { imageLicenseNote: { startsWith: AUTO_LICENSE_PREFIX } }) };
-  const total = await prisma.organization.count({ where });
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-  const page = Math.min(pages, Math.max(1, Number(q.page) || 1));
-  const withLogos = await prisma.organization.findMany({
+  // One tile per image: a firm's logo shared by many of its lawyers is reviewed (and removed) once.
+  const rows = await prisma.organization.findMany({
     where,
-    select: { id: true, name: true, city: true, slug: true, logoUrl: true, imageSourceUrl: true, imageLicenseNote: true },
+    select: { id: true, name: true, city: true, logoUrl: true, imageSourceUrl: true, imageLicenseNote: true },
     orderBy: { name: "asc" },
-    skip: (page - 1) * PER_PAGE,
-    take: PER_PAGE,
   });
+  const byImage = new Map<string, typeof rows>();
+  for (const r of rows) byImage.set(r.logoUrl!, [...(byImage.get(r.logoUrl!) ?? []), r]);
+  const groups = [...byImage.values()].sort((a, b) => b.length - a.length || a[0].name.localeCompare(b[0].name));
+  const total = rows.length;
+  const pages = Math.max(1, Math.ceil(groups.length / PER_PAGE));
+  const page = Math.min(pages, Math.max(1, Number(q.page) || 1));
+  const shown = groups.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const pageHref = (n: number) => `/admin/imports/logos?${showAll ? "show=all&" : ""}page=${n}#gallery-h`;
+
   return (
     <div>
       <p>
@@ -42,7 +46,7 @@ export default async function Logos({ searchParams }: Props) {
         ) : null}
         {q.msg === "removed" ? (
           <p role="status" className="mt-4 rounded-lg border-2 border-success p-3 font-semibold">
-            Logo removed. The listing shows its initials, and the automatic pass won&apos;t add it back.
+            Logo removed from {q.n ?? 1} {q.n && q.n !== "1" ? "listings" : "listing"}. They show initials instead, and the automatic pass won&apos;t add it back.
           </p>
         ) : null}
       </div>
@@ -78,29 +82,35 @@ export default async function Logos({ searchParams }: Props) {
           {showAll ? <Link href="/admin/imports/logos#gallery-h" className="link">Show only logos added from websites</Link> : <Link href="/admin/imports/logos?show=all#gallery-h" className="link">Show every listing with a logo</Link>}
         </p>
         <p className="mt-1 max-w-3xl text-muted-foreground">Remove any image that isn&apos;t the firm&apos;s own logo or the lawyer&apos;s photo, such as a stock photo, a banner or another company&apos;s logo.</p>
+        <p className="mt-1">{total} listings share {groups.length} images.</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {withLogos.map((o) => (
-            <li key={o.id} className="flex items-start gap-3 rounded-lg border border-border p-3">
-              <Avatar name={o.name} src={o.logoUrl} size={80} />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">
-                  <Link href={`/admin/listings/${o.id}`} className="link">{o.name}</Link>
-                </p>
-                <p className="text-sm text-muted-foreground">{o.city}</p>
-                {o.imageSourceUrl ? (
-                  <p className="break-all text-sm">
-                    <a href={o.imageSourceUrl} className="link" rel="noopener noreferrer" target="_blank">Image source<span className="sr-only"> for {o.name}</span></a>
+          {shown.map((g) => {
+            const o = g[0];
+            const label = g.length > 1 ? `${o.name} and ${g.length - 1} more` : o.name;
+            return (
+              <li key={o.logoUrl} className="flex items-start gap-3 rounded-lg border border-border p-3">
+                <Avatar name={o.name} src={o.logoUrl} size={80} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    <Link href={`/admin/listings/${o.id}`} className="link">{o.name}</Link>
+                    {g.length > 1 ? <span className="font-normal"> and {g.length - 1} more {g.length === 2 ? "listing" : "listings"}</span> : null}
                   </p>
-                ) : (
-                  <p className="text-sm">{o.imageLicenseNote ?? "Added by an editor"}</p>
-                )}
-                <form action={removeListingLogo} className="mt-2">
-                  <input type="hidden" name="listingId" value={o.id} />
-                  <Button type="submit" variant="outline" size="sm">Remove<span className="sr-only"> logo for {o.name}</span></Button>
-                </form>
-              </div>
-            </li>
-          ))}
+                  <p className="text-sm text-muted-foreground">{o.city}</p>
+                  {o.imageSourceUrl ? (
+                    <p className="break-all text-sm">
+                      <a href={o.imageSourceUrl} className="link" rel="noopener noreferrer" target="_blank">Image source<span className="sr-only"> for {label}</span></a>
+                    </p>
+                  ) : (
+                    <p className="text-sm">{o.imageLicenseNote ?? "Added by an editor"}</p>
+                  )}
+                  <form action={removeListingLogo} className="mt-2">
+                    {g.map((x) => <input key={x.id} type="hidden" name="listingId" value={x.id} />)}
+                    <Button type="submit" variant="outline" size="sm">{g.length > 1 ? `Remove from all ${g.length}` : "Remove"}<span className="sr-only"> logo for {label}</span></Button>
+                  </form>
+                </div>
+              </li>
+            );
+          })}
         </ul>
         {pages > 1 ? (
           <nav aria-label="Logo pages" className="mt-4 flex flex-wrap items-center gap-4">
