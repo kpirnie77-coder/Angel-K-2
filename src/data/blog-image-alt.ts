@@ -4,6 +4,8 @@
  * decorative (empty alt), since the headline sits right above it.
  */
 export const BLOG_IMAGE_ALT: Record<string, string> = {
+  "/blog/idaho-flock-cameras-license-plate-readers-2027.jpg":
+    "A gray-bearded man in a tan work jacket holds a worn leather book to his chest and looks up at a solar-powered license plate reader camera on a black pole against a dusk-blue sky",
   "/blog/idaho-free-legal-aid-court-fee-waivers-2026.jpg":
     "A mother in a denim jacket holds a manila folder and her young daughter's hand, with her son beside her, outside the open wooden doors of a stone Idaho courthouse at sunset, with snow-dusted mountains and a small-town main street behind them",
   "/blog/idaho-winter-heating-utility-shutoff-rights.jpg":
