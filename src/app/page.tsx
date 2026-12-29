@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SearchForm } from "@/components/search-form";
 import { FeaturedBlock } from "@/components/featured-block";
+import { FeaturedArticles } from "@/components/blog/featured-articles";
 import { ButtonLink } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { topCities } from "@/lib/directory";
@@ -8,7 +9,8 @@ import { categoryNoun } from "@/lib/hubs";
 import { SITE_DISCLAIMER } from "@/data/disclaimers";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 3600;
+// Ten minutes, like /blog, so a newly published or scheduled article reaches Featured articles quickly.
+export const revalidate = 600;
 export const metadata = pageMetadata({
   title: "IdahoLegal.org — Find Idaho Lawyers, Law Firms & Legal Services",
   description: "Search Idaho attorneys, law firms and legal service providers by city, county and practice area. Every listing shows its sources. A directory, not a referral service.",
@@ -43,6 +45,8 @@ export default async function HomePage() {
       </section>
 
       <div className="mx-auto max-w-6xl space-y-14 px-4 py-12">
+        <FeaturedArticles />
+
         <FeaturedBlock scope={{ scopeType: "STATE", scopeId: "idaho" }} />
 
         <section aria-labelledby="cities-heading">

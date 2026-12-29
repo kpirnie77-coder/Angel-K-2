@@ -105,6 +105,16 @@ body {
   .featured-block { border: 2px solid CanvasText; }
 }
 
+/* Home page Featured articles (components/blog/featured-articles.tsx): the title link covers the
+   card, so the focus outline moves from the title to the whole card where :has() is supported. */
+@supports selector(:has(*)) {
+  .featured-articles a.card-link:focus-visible { outline: none; }
+  .featured-articles article:has(a.card-link:focus-visible) { outline: 3px solid var(--ring); outline-offset: 2px; }
+}
+@media (forced-colors: active) {
+  .featured-articles article { border: 1px solid CanvasText; }
+}
+
 /* Blog article body (components/blog/markdown.tsx) */
 .article-body { font-size: 1.125rem; line-height: 1.75; }
 .article-body > * + * { margin-top: 1rem; }

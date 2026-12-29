@@ -24,6 +24,7 @@ function back(path: string, msg: string): never {
 
 function refreshPublic(slug?: string) {
   revalidatePath("/blog", "layout");
+  revalidatePath("/"); // home page Featured articles
   if (slug) revalidatePath(`/blog/${slug}`);
   revalidatePath("/sitemap-blog.xml");
 }
