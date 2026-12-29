@@ -1,0 +1,31 @@
+name: Accessibility audit (live site)
+
+# Runs scripts/a11y-audit.cjs (axe-core, WCAG 2.2 A/AA + best practices, light and dark)
+# against the live site. Manual or on pushes to this audit branch only.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Site to audit
+        default: https://idaholegal.org
+  push:
+    branches: ["claude/a11y-audit"]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install Playwright and axe-core
+        run: |
+          mkdir -p /tmp/a11y && cd /tmp/a11y && npm init -y >/dev/null
+          npm install --no-save playwright@1.63.0 @axe-core/playwright
+          npx playwright install --with-deps chromium
+      - name: Run the audit
+        env:
+          NODE_PATH: /tmp/a11y/node_modules
+        run: node scripts/a11y-audit.cjs "${{ github.event.inputs.base || 'https://idaholegal.org' }}"
