@@ -8,6 +8,8 @@ import { fmtDate } from "./article";
 
 export const FEATURED_ARTICLE_COUNT = 5;
 
+const fmtShortDate = (d: Date) => d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/Boise" });
+
 /** The newest live articles, with the fields a card needs. */
 export async function featuredArticles(take = FEATURED_ARTICLE_COUNT) {
   const posts = await prisma.blogPost.findMany({
@@ -72,7 +74,7 @@ function ArticleCard({ post, lead = false }: { post: Card; lead?: boolean }) {
         lead ? "flex-col" : "flex-row sm:flex-col",
       )}
     >
-      <div className={cn("relative shrink-0 overflow-hidden bg-surface", lead ? "aspect-video w-full" : "w-28 self-stretch sm:aspect-video sm:w-full sm:self-auto")}>
+      <div className={cn("relative shrink-0 overflow-hidden bg-surface", lead ? "aspect-video w-full lg:aspect-auto lg:min-h-72 lg:flex-1" : "w-28 self-stretch sm:aspect-video sm:w-full sm:self-auto")}>
         {/* eslint-disable-next-line @next/next/no-img-element -- editor-supplied 16:9 images, already sized */}
         <img
           src={post.image}
@@ -84,11 +86,15 @@ function ArticleCard({ post, lead = false }: { post: Card; lead?: boolean }) {
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
       </div>
-      <div className={cn("flex min-w-0 flex-1 flex-col", lead ? "p-5 sm:p-6" : "p-3 sm:p-4")}>
+      <div className={cn("flex min-w-0 flex-col", lead ? "flex-1 p-5 sm:p-6 lg:flex-none" : "flex-1 p-3 sm:p-4")}>
         <p className="text-sm text-muted-foreground">
           {post.category ? <span className="font-semibold text-primary">{post.category.name}</span> : null}
           {post.category && post.publishedAt ? <span aria-hidden="true"> · </span> : null}
-          {post.publishedAt ? <time dateTime={post.publishedAt.toISOString()}>{fmtDate(post.publishedAt)}</time> : null}
+          {post.publishedAt ? (
+            <time dateTime={post.publishedAt.toISOString()} className="whitespace-nowrap">
+              {lead ? fmtDate(post.publishedAt) : fmtShortDate(post.publishedAt)}
+            </time>
+          ) : null}
         </p>
         <h3 className={cn("mt-1 font-bold leading-snug", lead ? "text-2xl sm:text-3xl" : "text-base sm:text-lg")}>
           <Link
