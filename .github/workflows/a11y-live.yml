@@ -25,6 +25,8 @@ jobs:
           mkdir -p /tmp/a11y && cd /tmp/a11y && npm init -y >/dev/null
           npm install --no-save playwright@1.63.0 @axe-core/playwright
           npx playwright install --with-deps chromium
+      - name: Confirm the audited home page is the real one (Featured articles present)
+        run: curl -fsSL "${{ github.event.inputs.base || 'https://idaholegal.org' }}/" | grep -o 'id="featured-articles-heading"[^<]*<\|card-link' | sort | uniq -c
       - name: Run the audit
         env:
           NODE_PATH: /tmp/a11y/node_modules
