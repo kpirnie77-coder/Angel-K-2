@@ -3,6 +3,7 @@ import { INDEX_THRESHOLD } from "@/lib/flags";
 import { slugify } from "@/lib/normalize";
 import { siteUrl } from "@/lib/utils";
 import { livePostWhere } from "@/lib/blog/live";
+import { attorneyIndexableWhere, orgIndexableWhere } from "@/lib/listing-quality";
 
 export type SitemapEntry = { loc: string; lastmod?: Date };
 export const LISTINGS_PER_SITEMAP = 5000;
@@ -88,11 +89,9 @@ export async function practiceAreaHubs(): Promise<SitemapEntry[]> {
   return [...buckets].filter(([, b]) => b.count >= INDEX_THRESHOLD).map(([path, b]) => ({ loc: siteUrl(path), lastmod: b.lastmod }));
 }
 
+/** Listings that belong in sitemaps and IndexNow: published and not thin (lib/listing-quality.ts). */
 export async function listingCount() {
-  const [orgs, attorneys] = await Promise.all([
-    prisma.organization.count({ where: { status: "PUBLISHED" } }),
-    prisma.attorney.count({ where: { status: "PUBLISHED", OR: [{ organizationId: null }, { organization: { status: "PUBLISHED" } }] } }),
-  ]);
+  const [orgs, attorneys] = await Promise.all([prisma.organization.count({ where: orgIndexableWhere }), prisma.attorney.count({ where: attorneyIndexableWhere })]);
   return orgs + attorneys;
 }
 
@@ -105,21 +104,21 @@ export async function publishedListingPaths(): Promise<string[]> {
   return [...orgs, ...attorneys].map((l) => `/listing/${l.slug}`);
 }
 
-/** Listings chunk n (1-based): organizations first, then attorneys. */
+/** Listings chunk n (1-based): organizations first, then attorneys. Thin listings are left out (lib/listing-quality.ts). */
 export async function listingChunk(n: number): Promise<SitemapEntry[]> {
-  const orgTotal = await prisma.organization.count({ where: { status: "PUBLISHED" } });
+  const orgTotal = await prisma.organization.count({ where: orgIndexableWhere });
   const start = (n - 1) * LISTINGS_PER_SITEMAP;
   const out: SitemapEntry[] = [];
   if (start < orgTotal) {
-    const orgs = await prisma.organization.findMany({ where: { status: "PUBLISHED" }, select: { slug: true, updatedAt: true }, orderBy: { createdAt: "asc" }, skip: start, take: LISTINGS_PER_SITEMAP });
+    const orgs = await prisma.organization.findMany({ where: orgIndexableWhere, select: { slug: true, updatedAt: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], skip: start, take: LISTINGS_PER_SITEMAP });
     out.push(...orgs.map((o) => ({ loc: siteUrl(`/listing/${o.slug}`), lastmod: o.updatedAt })));
   }
   const remaining = LISTINGS_PER_SITEMAP - out.length;
   if (remaining > 0) {
     const attorneys = await prisma.attorney.findMany({
-      where: { status: "PUBLISHED", OR: [{ organizationId: null }, { organization: { status: "PUBLISHED" } }] },
+      where: attorneyIndexableWhere,
       select: { slug: true, updatedAt: true },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       skip: Math.max(0, start - orgTotal),
       take: remaining,
     });

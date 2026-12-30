@@ -17,6 +17,9 @@ import { redirectOrNotFound } from "@/lib/redirects";
 import { pageMetadata } from "@/lib/seo";
 import { siteUrl } from "@/lib/utils";
 import { categoryNoun } from "@/lib/hubs";
+import { CourtsBlock } from "@/components/courts-block";
+import { RelatedGuides } from "@/components/related-guides";
+import { isAttorneyIndexable, isOrgIndexable } from "@/lib/listing-quality";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -38,7 +41,7 @@ const load = cache(async (slug: string) => {
   if (org) return { kind: "org" as const, org };
   const attorney = await prisma.attorney.findUnique({
     where: { slug },
-    include: { organization: { include: { region: { include: { parent: true } } } }, sourceRecords: { orderBy: { retrievedAt: "desc" } } },
+    include: { organization: { include: { region: { include: { parent: true } }, categories: { select: { category: { select: { slug: true } } } } } }, sourceRecords: { orderBy: { retrievedAt: "desc" } } },
   });
   if (attorney) return { kind: "attorney" as const, attorney };
   return null;
@@ -70,6 +73,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: o.seoDescription ?? `${o.name} is a ${TYPE_LABEL[o.entityType].toLowerCase()} in ${o.city}, ${o.county} County, Idaho${cats ? ` listed for ${cats}` : ""}. Address, phone, website and sources. Directory listing, not an endorsement.`,
       path: `/listing/${o.slug}`,
       ogType: "profile",
+      // Thin listings stay reachable but out of the index until they gain a real detail.
+      index: isOrgIndexable(o),
     });
   }
   const a = data.attorney;
@@ -79,6 +84,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: `${a.fullName} is an attorney${a.organization ? ` with ${a.organization.name}` : ""}${city ? ` in ${city}, Idaho` : " in Idaho"}. Contact details, firm affiliation and sources. Directory listing, not an endorsement.`,
     path: `/listing/${a.slug}`,
     ogType: "profile",
+    index: isAttorneyIndexable(a),
   });
 }
 
@@ -98,6 +104,14 @@ function locationCrumbs(city: string, county: string, citySlug?: string, countyS
   return crumbs;
 }
 
+/** The listing's county Region and, when it is filed under a city, that city's Region. */
+function placeRegions(region: { type: string; name: string; population: number | null; judicialDistrict: number | null; countySeat: string | null; parent: { type: string; name: string; population: number | null; judicialDistrict: number | null; countySeat: string | null } | null } | null) {
+  if (!region) return null;
+  if (region.type === "COUNTY") return { county: region, city: null };
+  if (region.type === "CITY" && region.parent?.type === "COUNTY") return { county: region.parent, city: region };
+  return null;
+}
+
 function OrgProfile({ org }: { org: OrgData }) {
   const phone = formatPhone(org.phone);
   const primary = org.categories.find((c) => c.isPrimary)?.category ?? org.categories[0]?.category;
@@ -105,6 +119,7 @@ function OrgProfile({ org }: { org: OrgData }) {
   const countySlug = org.region?.parent?.slug;
   const crumbs = [...locationCrumbs(org.city, org.county, citySlug, countySlug), { name: org.name, href: `/listing/${org.slug}` }];
   const hours = org.hours as Record<string, string> | null;
+  const orgPlace = placeRegions(org.region);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -156,15 +171,18 @@ function OrgProfile({ org }: { org: OrgData }) {
               <h2 id="areas-heading" className="text-xl font-bold">
                 {org.entityType === "FIRM" || org.entityType === "SOLO" ? "Practice areas" : "Services"}
               </h2>
-              <ul className="mt-2 flex flex-wrap gap-2">
+              <ul className="mt-3 space-y-3">
                 {org.categories.map(({ category }) => (
                   <li key={category.id}>
-                    <Link href={citySlug ? `/${category.slug}/${citySlug}` : `/${category.slug}`} className="inline-flex min-h-11 items-center rounded-md border-2 border-input-border px-3 hover:bg-surface">
+                    <Link href={citySlug ? `/${category.slug}/${citySlug}` : `/${category.slug}`} className="link font-semibold">
                       {category.name}
+                      {citySlug ? <span className="sr-only"> listings in {org.city}</span> : null}
                     </Link>
+                    {category.description ? <p className="mt-0.5 text-sm text-muted-foreground">{category.description}</p> : null}
                   </li>
                 ))}
               </ul>
+              <p className="mt-3 text-sm text-muted-foreground">The notes under each area describe what that kind of matter generally involves in Idaho. They are not a statement about this provider&apos;s experience or results.</p>
             </section>
           ) : null}
 
@@ -185,6 +203,8 @@ function OrgProfile({ org }: { org: OrgData }) {
               </ul>
             </section>
           ) : null}
+
+          <RelatedGuides listingIds={[org.id]} categorySlugs={org.categories.map((c) => c.category.slug)} />
 
           <Suspense fallback={null}>
             <RatingsElsewhere profiles={org.externalProfiles.filter((p) => p.kind === "official-api")} />
@@ -320,6 +340,8 @@ function OrgProfile({ org }: { org: OrgData }) {
             </section>
           ) : null}
 
+          {orgPlace ? <CourtsBlock county={orgPlace.county} city={orgPlace.city} showPopulation /> : null}
+
           <nav aria-label="More in this area" className="rounded-lg border border-border p-4">
             <h2 className="text-xl font-bold">More in this area</h2>
             <ul className="mt-2 space-y-1">
@@ -385,6 +407,7 @@ function AttorneyProfile({ attorney: a }: { attorney: AttorneyData }) {
   const crumbs: Crumb[] = [...(org ? locationCrumbs(org.city, org.county, citySlug, countySlug) : [{ name: "Home", href: "/" }, { name: "Lawyers", href: "/lawyers" }]), { name: a.fullName, href: `/listing/${a.slug}` }];
   const phone = formatPhone(a.phone ?? org?.phone);
   const verified = a.licenseVerifiedAt && a.barStatus !== "UNKNOWN";
+  const attorneyPlace = placeRegions(org?.region ?? null);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -476,6 +499,10 @@ function AttorneyProfile({ attorney: a }: { attorney: AttorneyData }) {
             </ul>
           </section>
         ) : null}
+
+        {attorneyPlace ? <CourtsBlock county={attorneyPlace.county} city={attorneyPlace.city} showPopulation /> : null}
+
+        <RelatedGuides listingIds={[a.id, ...(org ? [org.id] : [])]} categorySlugs={org ? org.categories.map((c) => c.category.slug) : []} />
 
         <section aria-labelledby="sources-heading">
           <h2 id="sources-heading" className="text-xl font-bold">

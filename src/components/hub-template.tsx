@@ -3,14 +3,13 @@ import { Breadcrumbs, type Crumb } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
 import { ListingCard } from "@/components/listing-card";
 import { Pagination } from "@/components/pagination";
-import { faqJsonLd, type Faq, districtName } from "@/components/hub-content";
-import { bareCounty, type ListingSummary, type Place } from "@/lib/directory";
-import { prisma } from "@/lib/db";
-import { formatPhone } from "@/lib/normalize";
+import { faqJsonLd, type Faq } from "@/components/hub-content";
+import { type ListingSummary, type Place } from "@/lib/directory";
 import { siteUrl, pluralize } from "@/lib/utils";
 import { AdSlot } from "@/components/ads/ad-slot";
 import { hubAdSlots } from "@/lib/ads";
 import { LandingBlock } from "@/components/landing-block";
+import { CourtsBlock } from "@/components/courts-block";
 import { LANDING_PAGES } from "@/data/landing-pages";
 
 export type LinkGroup = { title: string; links: { href: string; label: string; count?: number }[] };
@@ -90,7 +89,7 @@ export function HubTemplate({
         </div>
 
         <aside aria-label="Related pages" className="space-y-8">
-          {place && (place.kind === "county" || place.kind === "city") ? <CourtsBlock place={place} /> : null}
+          {place && (place.kind === "county" || place.kind === "city") ? <CourtsBlock county={place.kind === "county" ? place.region : place.county} /> : null}
           {linkGroups.filter((g) => g.links.length).map((g) => (
             <nav key={g.title} aria-label={g.title}>
               <h2 className="text-lg font-bold">{g.title}</h2>
@@ -144,65 +143,5 @@ export function HubTemplate({
         />
       ) : null}
     </div>
-  );
-}
-
-async function CourtsBlock({ place }: { place: Extract<Place, { kind: "county" | "city" }> }) {
-  const county = place.kind === "county" ? place.region : place.county;
-  // The county's district court listing, imported from the Idaho courts' county courthouse directory.
-  const court = await prisma.organization.findFirst({
-    where: { entityType: "COURT", status: "PUBLISHED", county: bareCounty(county.name), name: { contains: "District Court" } },
-    select: { name: true, slug: true, addressLine1: true, city: true, postalCode: true, phone: true },
-  });
-  return (
-    <section aria-labelledby="courts-heading" className="rounded-lg border border-border bg-surface p-4">
-      <h2 id="courts-heading" className="text-lg font-bold">
-        Courts &amp; courthouse
-      </h2>
-      <dl className="mt-2 space-y-2 text-sm">
-        <div>
-          <dt className="font-semibold">County</dt>
-          <dd>{county.name}</dd>
-        </div>
-        <div>
-          <dt className="font-semibold">Judicial district</dt>
-          <dd>{districtName(county.judicialDistrict)}</dd>
-        </div>
-        <div>
-          <dt className="font-semibold">County courthouse</dt>
-          {court ? (
-            <dd>
-              <Link href={`/listing/${court.slug}`} className="link">
-                {court.name}
-              </Link>
-              <br />
-              {[court.addressLine1, court.city].filter(Boolean).join(", ")}, ID {court.postalCode ?? ""}
-              {court.phone ? (
-                <>
-                  <br />
-                  <a href={`tel:${court.phone}`} className="link">
-                    {formatPhone(court.phone)}
-                  </a>
-                </>
-              ) : null}
-            </dd>
-          ) : (
-            <dd>{county.countySeat}, Idaho</dd>
-          )}
-        </div>
-      </dl>
-      <ul className="mt-3 space-y-1 text-sm">
-        <li>
-          <a href="https://isc.idaho.gov/" className="link">
-            Idaho Judicial Branch<span className="sr-only"> (external site)</span>
-          </a>
-        </li>
-        <li>
-          <a href="https://icourt.idaho.gov/" className="link">
-            iCourt case search<span className="sr-only"> (external site)</span>
-          </a>
-        </li>
-      </ul>
-    </section>
   );
 }

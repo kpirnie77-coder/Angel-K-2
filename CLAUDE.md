@@ -159,6 +159,10 @@ NODE_PATH=$(npm root -g) node scripts/a11y-audit.cjs http://localhost:3000 [admi
   `aria-describedby`). Echo submitted values back on error, because React 19 resets forms after actions.
 - Never add a route outside the URL contract in spec §4. Slug changes must create a `Redirect` row.
 - Programmatic pages with fewer than 3 published listings: `noindex, follow`, and left out of sitemaps (`INDEX_THRESHOLD`).
+- Thin listing pages (only a name, address and practice areas) are `noindex, follow` and left out of listing sitemaps and IndexNow
+  until they gain a real detail (`lib/listing-quality.ts`; owner decision 2026-12-30 after AdSense flagged low value content).
+  Listing pages also show the county, county seat, judicial district, courthouse and Census population (`components/courts-block.tsx`),
+  a note per practice area from its category description, and related blog guides (`components/related-guides.tsx`).
 - Mark deferred work `// TODO(POST-LAUNCH): …` (the spec's five phases plus Phases 6–8 are done).
 - New settings go in `lib/env.ts` (`INTEGRATIONS` and `checkEnv`) and `.env.example`; new third-party hosts in `lib/csp.ts`.
 - Any new table holding a person's email or messages must be added to `findPersonalData`, `describeData` and
