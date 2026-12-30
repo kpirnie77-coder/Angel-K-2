@@ -25,7 +25,7 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
   const disclaimer = post.aiAssisted ? BLOG_DISCLAIMER.paragraphs : BLOG_DISCLAIMER.paragraphs.filter((p) => !/AI tools/.test(p));
   const crumbs = [
     { name: "Home", href: "/" },
-    { name: "Blog", href: "/blog" },
+    { name: "Idaho Legal News & Guides", href: "/blog" },
     ...(post.category && catSlug ? [{ name: post.category.name, href: `/blog/${catSlug}` }] : []),
     { name: post.title, href: path },
   ];

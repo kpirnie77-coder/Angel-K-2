@@ -17,7 +17,7 @@ export default function NotFound() {
           <li><Link href="/lawyers" className="link">Lawyers by location</Link></li>
           <li><Link href="/law-firms" className="link">Law firms</Link></li>
           <li><Link href="/legal-services" className="link">Legal services</Link></li>
-          <li><Link href="/blog" className="link">Idaho legal news and guides</Link></li>
+          <li><Link href="/blog" className="link">Idaho Legal News &amp; Guides</Link></li>
         </ul>
       </nav>
     </div>

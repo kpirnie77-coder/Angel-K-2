@@ -42,7 +42,7 @@ export async function FeaturedArticles() {
     <section aria-labelledby="featured-articles-heading" className="featured-articles">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
-          <p className="text-sm font-bold uppercase tracking-wider text-primary">From the blog</p>
+          <p className="text-sm font-bold uppercase tracking-wider text-primary">From News &amp; Guides</p>
           <h2 id="featured-articles-heading" className="text-2xl font-bold sm:text-3xl">
             Featured articles
           </h2>

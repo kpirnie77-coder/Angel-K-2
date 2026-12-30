@@ -34,9 +34,10 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
   ]);
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
-      <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Blog", href: "/blog" }]} />
-      <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Idaho legal news and guides</h1>
-      <p className="mt-3 text-lg">General information about Idaho law, reviewed by a person before publication. Every article is written to inform and bring value to Idaho residents. Nothing here is legal advice.</p>
+      <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Idaho Legal News & Guides", href: "/blog" }]} />
+      <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Idaho Legal News &amp; Guides</h1>
+      <p className="mt-3 text-lg">Plain-language guides and news on Idaho laws, court rulings and your legal rights.</p>
+      <p className="mt-2 text-muted-foreground">General information about Idaho law, reviewed by a person before publication. Every article is written to inform and bring value to Idaho residents. Nothing here is legal advice.</p>
       <NewsletterLinkPanel kind={sp.newsletter} token={sp.token} />
       <CategoryNav />
       <div className="mt-8">

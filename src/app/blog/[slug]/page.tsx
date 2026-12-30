@@ -26,7 +26,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
     const page = pageOf((await searchParams).page);
     const count = await prisma.blogPost.count({ where: { ...livePostWhere(), category: { slug: `blog-${slug}` } } });
     return pageMetadata({
-      title: `${cat.name}${page > 1 ? `, page ${page}` : ""} | Idaho Legal Blog`,
+      title: `${cat.name}${page > 1 ? `, page ${page}` : ""} | Idaho Legal News & Guides`,
       description: `${cat.name}: Idaho-specific legal articles from IdahoLegal.org, each reviewed by a person before publication. General information, not legal advice.`,
       path: page > 1 ? `/blog/${slug}?page=${page}` : `/blog/${slug}`,
       index: count >= INDEX_THRESHOLD,
@@ -59,7 +59,7 @@ export default async function BlogSlug({ params, searchParams }: { params: Promi
     ]);
     return (
       <div className="mx-auto max-w-3xl px-4 py-6">
-        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Blog", href: "/blog" }, { name: cat.name, href: `/blog/${slug}` }]} />
+        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Idaho Legal News & Guides", href: "/blog" }, { name: cat.name, href: `/blog/${slug}` }]} />
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{cat.name}</h1>
         <CategoryNav current={slug} />
         <div className="mt-8">{posts.length ? <PostList posts={posts} /> : <p className="text-lg">No articles in this category yet.</p>}</div>

@@ -30,7 +30,7 @@ export function PostList({ posts, headingLevel = 2 }: { posts: (BlogPost & { cat
 
 export function CategoryNav({ current }: { current?: string }) {
   return (
-    <nav aria-label="Blog categories" className="mt-6">
+    <nav aria-label="News & Guides categories" className="mt-6">
       <ul className="flex flex-wrap gap-2">
         <li>
           <Link href="/blog" aria-current={!current ? "page" : undefined} className="inline-flex min-h-11 items-center rounded-md border-2 border-input-border px-3 font-semibold aria-[current=page]:border-primary aria-[current=page]:bg-surface">
