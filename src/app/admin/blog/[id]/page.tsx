@@ -151,6 +151,7 @@ export default async function ReviewPost({ params, searchParams }: { params: Pro
               sources: sourcesText,
               seoDescription: post.seoDescription ?? "",
               heroImageUrl: post.heroImageUrl ?? "",
+              authorName: post.authorName,
               reviewerName: post.reviewerName ?? "",
               reviewerTitle: post.reviewerTitle ?? "",
               reviewerIsAttorney: post.reviewerIsAttorney,

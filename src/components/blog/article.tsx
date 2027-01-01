@@ -3,7 +3,9 @@ import type { BlogPost, Category } from "@prisma/client";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
 import { BLOG_DISCLAIMER } from "@/data/disclaimers";
-import { sourcesOf } from "@/lib/blog/posts";
+import { AUTHOR_NAME, sourcesOf } from "@/lib/blog/posts";
+import { youtubeId } from "@/lib/blog/validate";
+import { BLOG_VIDEOS } from "@/data/blog-videos";
 import { SITE_NAME } from "@/lib/seo";
 import { siteUrl } from "@/lib/utils";
 import { Markdown } from "./markdown";
@@ -30,6 +32,8 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
     { name: post.title, href: path },
   ];
   const faqs = faqFromMarkdown(post.bodyMdx);
+  // YouTube links on a line of their own become embeds; describe the ones we have details for.
+  const videoIds = [...new Set(post.bodyMdx.split("\n").map((l) => l.trim().match(/^(?:\[[^\]]*\]\((\S+)\)|(https?:\/\/\S+))$/)).map((m) => (m ? youtubeId(m[1] ?? m[2] ?? "") : null)).filter((id): id is string => Boolean(id && BLOG_VIDEOS[id])))];
   const published = post.publishedAt ?? post.createdAt;
   const updated = post.updatedAt > published && post.updatedAt.getTime() - published.getTime() > 864e5 ? post.updatedAt : null;
   return (
@@ -55,7 +59,7 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
                     }
                   : siteUrl(`${path}/opengraph-image`),
                 articleSection: post.category?.name,
-                author: { "@type": "Organization", name: post.authorName, url: siteUrl("/editorial-policy") },
+                author: post.authorName === AUTHOR_NAME ? { "@type": "Organization", name: post.authorName, url: siteUrl("/editorial-policy") } : { "@type": "Person", name: post.authorName },
                 publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl("/") },
                 ...(post.reviewerName ? { reviewedBy: { "@type": "Person", name: post.reviewerName, ...(post.reviewerTitle ? { jobTitle: post.reviewerTitle } : {}) } } : {}),
                 citation: sources.map((s) => ({ "@type": "CreativeWork", name: s.title, url: s.url })),
@@ -69,6 +73,17 @@ export function BlogArticle({ post, preview = false }: { post: BlogPost & { cate
                 ...(post.reviewerName ? { reviewedBy: { "@type": "Person", name: post.reviewerName }, lastReviewed: (post.reviewedAt ?? published).toISOString().slice(0, 10) } : {}),
               },
               ...(faqs.length >= 2 ? [faqPageJsonLd(faqs)] : []),
+              ...videoIds.map((id) => ({
+                "@context": "https://schema.org",
+                "@type": "VideoObject",
+                name: BLOG_VIDEOS[id].name,
+                description: BLOG_VIDEOS[id].description,
+                thumbnailUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+                uploadDate: BLOG_VIDEOS[id].uploadDate,
+                ...(BLOG_VIDEOS[id].duration ? { duration: BLOG_VIDEOS[id].duration } : {}),
+                contentUrl: `https://www.youtube.com/watch?v=${id}`,
+                embedUrl: `https://www.youtube.com/embed/${id}`,
+              })),
             ]}
           />
         </>

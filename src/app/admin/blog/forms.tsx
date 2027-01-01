@@ -76,6 +76,7 @@ export type PostFormValues = {
   sources: string;
   seoDescription: string;
   heroImageUrl: string;
+  authorName: string;
   reviewerName: string;
   reviewerTitle: string;
   reviewerIsAttorney: boolean;
@@ -87,7 +88,7 @@ export function EditPostForm({ action, initial }: { action: Act; initial: PostFo
       action={action}
       submitLabel="Save changes"
       pendingLabel="Saving and re-checking…"
-      labels={{ title: "Headline", category: "Category", sources: "Sources", seoDescription: "Search description", heroImageUrl: "Featured image", reviewerName: "Reviewer" }}
+      labels={{ title: "Headline", category: "Category", sources: "Sources", seoDescription: "Search description", heroImageUrl: "Featured image", authorName: "Byline", reviewerName: "Reviewer" }}
     >
       {({ errors, values }) => {
         const v = (k: keyof PostFormValues) => (values[k] as string | undefined) ?? (initial[k] as string);
@@ -120,6 +121,9 @@ export function EditPostForm({ action, initial }: { action: Act; initial: PostFo
             </Field>
             <Field id="heroImageUrl" label="Featured image" hint="Optional. A path on this site like /blog/my-image.jpg, or an https address. Shown at the top of the article and when it's shared." error={errors.heroImageUrl}>
               {(d, i) => <Input id="heroImageUrl" name="heroImageUrl" autoComplete="off" aria-describedby={d} aria-invalid={i} defaultValue={v("heroImageUrl")} key={`h${values.heroImageUrl}`} />}
+            </Field>
+            <Field id="authorName" label="Byline" hint="The author name shown on the article, in its search data and in the feed. Leave blank for IdahoLegal.org editorial team." error={errors.authorName}>
+              {(d, i) => <Input id="authorName" name="authorName" autoComplete="off" aria-describedby={d} aria-invalid={i} defaultValue={v("authorName")} key={`a${values.authorName}`} />}
             </Field>
             <fieldset className="space-y-4 rounded-lg border border-border p-4">
               <legend className="px-1 font-semibold">Reviewer credited on the article</legend>

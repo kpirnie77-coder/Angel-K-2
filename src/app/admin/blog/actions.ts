@@ -128,6 +128,8 @@ export async function savePost(id: string, _s: ActionState, fd: FormData): Promi
   if (seoDescription && (seoDescription.length < 50 || seoDescription.length > 170)) errors.seoDescription = `Use 50–170 characters (now ${seoDescription.length}).`;
   const heroImageUrl = str(fd, "heroImageUrl");
   if (heroImageUrl && !/^\/[^/\s][^\s]*\.(jpe?g|png|webp|avif)$/i.test(heroImageUrl) && !/^https:\/\/[^\s]+$/i.test(heroImageUrl)) errors.heroImageUrl = "Use a path on this site ending in .jpg, .png, .webp or .avif, or an https address.";
+  const authorName = str(fd, "authorName") || AUTHOR_NAME;
+  if (authorName.length < 2 || authorName.length > 80) errors.authorName = "Use 2–80 characters, or leave it blank for the editorial team.";
   const reviewerIsAttorney = fd.get("reviewerIsAttorney") === "on";
   const reviewerName = str(fd, "reviewerName");
   if (reviewerIsAttorney && !reviewerName) errors.reviewerName = "Enter the reviewing attorney's name.";
@@ -145,6 +147,7 @@ export async function savePost(id: string, _s: ActionState, fd: FormData): Promi
     sourceCitations: sources as unknown as Prisma.InputJsonValue,
     seoDescription: seoDescription || null,
     heroImageUrl: heroImageUrl || null,
+    authorName,
     reviewerName: reviewerName || null,
     reviewerTitle: str(fd, "reviewerTitle") || null,
     reviewerIsAttorney,
@@ -156,7 +159,7 @@ export async function savePost(id: string, _s: ActionState, fd: FormData): Promi
   const { paths } = await internalLinkTargets();
   const checks = checkPost({ ...data, sourceCitations: sources as unknown as Prisma.JsonValue, categorySlug: category }, paths);
   await prisma.blogPost.update({ where: { id }, data: { ...data, checks: checks as unknown as Prisma.InputJsonValue } });
-  await audit({ actorId: user.id, action: "blog.edit", entityType: "BlogPost", entityId: id, before: { title: post.title, bodyMdx: post.bodyMdx }, after: { title, bodyMdx: body } });
+  await audit({ actorId: user.id, action: "blog.edit", entityType: "BlogPost", entityId: id, before: { title: post.title, authorName: post.authorName, bodyMdx: post.bodyMdx }, after: { title, authorName, bodyMdx: body } });
   if (live) refreshPublic(data.slug);
   revalidatePath(`/admin/blog/${id}`);
   const errs = checks.filter((c) => c.level === "error").length;
