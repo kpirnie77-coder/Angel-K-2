@@ -56,5 +56,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|api/|admin|favicon|.*\\.(?:xml|txt|png|jpg|jpeg|svg|ico|webp|avif|css|js)$).*)"],
+  matcher: ["/((?!_next/|api/|admin|favicon|.*\\.(?:xml|txt|json|csv|png|jpg|jpeg|svg|ico|webp|avif|css|js)$).*)"],
 };

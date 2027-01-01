@@ -39,8 +39,66 @@ function bump(map: Map<string, Bucket>, key: string, d: Date) {
   map.set(key, b);
 }
 
-export function staticPages(): SitemapEntry[] {
-  return ["/", "/lawyers", "/law-firms", "/legal-services", "/advertise", "/about", "/contact", "/privacy", "/terms", "/accessibility", "/disclaimer", "/editorial-policy", "/advertising-disclosure", "/dmca", "/affiliate-disclaimer", "/sitemap"].map((p) => ({ loc: siteUrl(p), lastmod: STATIC_LASTMOD }));
+/**
+ * When each hand-written page's text last changed (from its git history). Update the date when
+ * you change what a page says, so crawlers get an honest <lastmod>.
+ */
+const STATIC_PAGE_DATES: Record<string, string> = {
+  "/advertise": "2027-01-01",
+  "/about": "2026-12-10",
+  "/contact": "2026-12-10",
+  "/privacy": "2026-12-18",
+  "/terms": "2026-12-18",
+  "/accessibility": "2026-12-10",
+  "/disclaimer": "2026-12-10",
+  "/editorial-policy": "2026-12-19",
+  "/advertising-disclosure": "2026-12-10",
+  "/dmca": "2026-12-18",
+  "/affiliate-disclaimer": "2026-12-18",
+};
+
+/** Newest change to published listings of the given types (all when omitted). */
+async function listingsChangedAt(entityType?: ("FIRM" | "SOLO" | "SERVICE" | "COURT" | "GOV" | "NONPROFIT")[]) {
+  const r = await prisma.organization.aggregate({ where: { status: "PUBLISHED", ...(entityType ? { entityType: { in: entityType } } : {}) }, _max: { updatedAt: true } });
+  return r._max.updatedAt ?? undefined;
+}
+
+async function postsChangedAt() {
+  const r = await prisma.blogPost.aggregate({ where: livePostWhere(), _max: { updatedAt: true, publishedAt: true } });
+  return max(r._max.updatedAt ?? undefined, r._max.publishedAt ?? undefined);
+}
+
+/** Lastmod for each child sitemap in the index: the newest change among the pages it lists. */
+export async function sitemapLastmods() {
+  const [orgs, attorneys, posts] = await Promise.all([
+    listingsChangedAt(),
+    prisma.attorney.aggregate({ where: attorneyIndexableWhere, _max: { updatedAt: true } }).then((r) => r._max.updatedAt ?? undefined),
+    postsChangedAt(),
+  ]);
+  const pages = (await staticPages()).reduce<Date | undefined>((m, e) => max(m, e.lastmod), undefined);
+  return { pages, hubs: orgs, listings: max(orgs, attorneys), blog: posts };
+}
+
+export async function staticPages(): Promise<SitemapEntry[]> {
+  const [all, lawyers, firms, services, posts] = await Promise.all([
+    listingsChangedAt(),
+    listingsChangedAt(["SOLO", "FIRM"]),
+    listingsChangedAt(["FIRM"]),
+    listingsChangedAt(["SERVICE", "COURT", "GOV", "NONPROFIT"]),
+    postsChangedAt(),
+  ]);
+  const dynamic: Record<string, Date | undefined> = {
+    // The home page shows the newest articles and listing counts.
+    "/": max(all, posts),
+    "/lawyers": lawyers,
+    "/law-firms": firms,
+    "/legal-services": services,
+    "/sitemap": max(all, posts),
+  };
+  return [
+    ...Object.entries(dynamic).map(([p, d]) => ({ loc: siteUrl(p), lastmod: d ?? STATIC_LASTMOD })),
+    ...Object.entries(STATIC_PAGE_DATES).map(([p, d]) => ({ loc: siteUrl(p), lastmod: new Date(`${d}T00:00:00Z`) })),
+  ];
 }
 
 /** Region / county / city hubs under /lawyers that meet the index threshold. */

@@ -9,6 +9,8 @@ import { pageMetadata } from "@/lib/seo";
 import { stripeConfigured } from "@/lib/stripe";
 import { formatPhone } from "@/lib/normalize";
 import { joinWaitlist } from "@/app/owner-actions";
+import { JsonLd } from "@/components/json-ld";
+import { advertiseJsonLd, FEATURED_STEPS } from "@/lib/featured-offer";
 
 export const metadata = pageMetadata({
   title: "Featured Listings for Idaho Lawyers — $50/month, Cancel Anytime",
@@ -51,6 +53,7 @@ export default async function AdvertisePage({ searchParams }: Props) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-6">
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Featured listings", href: "/advertise" }]} />
+      <JsonLd data={advertiseJsonLd({ checkoutOpen: stripeConfigured() })} />
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <h1 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Get your Idaho practice featured</h1>
         {salesPhone ? (
@@ -111,6 +114,19 @@ export default async function AdvertisePage({ searchParams }: Props) {
           </section>
         </div>
       </div>
+
+      <section id="how-it-works" aria-labelledby="how-heading" className="mt-12 scroll-mt-4 text-lg">
+        <h2 id="how-heading" className="text-2xl font-bold">
+          How to get featured
+        </h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-6">
+          {FEATURED_STEPS.map((s) => (
+            <li key={s.name}>
+              <strong>{s.name}:</strong> {s.text}
+            </li>
+          ))}
+        </ol>
+      </section>
 
       <section id="buy" aria-labelledby="buy-heading" className="mt-12 scroll-mt-4 rounded-lg bg-surface p-6">
         <h2 id="buy-heading" className="text-2xl font-bold">

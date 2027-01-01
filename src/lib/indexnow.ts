@@ -8,7 +8,7 @@ type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 export async function allSitemapEntries(): Promise<SitemapEntry[]> {
   const chunks = Math.max(1, Math.ceil((await listingCount()) / LISTINGS_PER_SITEMAP));
   const listings = (await Promise.all(Array.from({ length: chunks }, (_, i) => listingChunk(i + 1)))).flat();
-  return [...staticPages(), ...(await locationHubs()), ...(await practiceAreaHubs()), ...listings, ...(await blogEntries())];
+  return [...(await staticPages()), ...(await locationHubs()), ...(await practiceAreaHubs()), ...listings, ...(await blogEntries())];
 }
 
 /** Sitemap URLs whose lastmod is at or after `since` (all of them when `since` is null). */

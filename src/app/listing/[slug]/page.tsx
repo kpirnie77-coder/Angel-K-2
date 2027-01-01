@@ -142,12 +142,12 @@ function OrgProfile({ org }: { org: OrgData }) {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
+    <article aria-labelledby="listing-name" className="mx-auto max-w-5xl px-4 py-6">
       <Breadcrumbs items={crumbs} />
       <div className="mt-6 flex flex-wrap items-start gap-5">
         <Avatar name={org.name} src={org.logoUrl} size={96} />
         <div className="min-w-0 flex-1">
-          <h1 className="text-3xl font-bold tracking-tight">{org.name}</h1>
+          <h1 id="listing-name" className="text-3xl font-bold tracking-tight">{org.name}</h1>
           <p className="mt-1 text-lg text-muted-foreground">
             {TYPE_LABEL[org.entityType]} in {org.city}, Idaho
           </p>
@@ -396,7 +396,7 @@ function OrgProfile({ org }: { org: OrgData }) {
         </div>
       </div>
       <JsonLd data={jsonLd} />
-    </div>
+    </article>
   );
 }
 
@@ -422,12 +422,12 @@ function AttorneyProfile({ attorney: a }: { attorney: AttorneyData }) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
+    <article aria-labelledby="listing-name" className="mx-auto max-w-4xl px-4 py-6">
       <Breadcrumbs items={crumbs} />
       <div className="mt-6 flex flex-wrap items-start gap-5">
         <Avatar name={a.fullName} src={a.headshotUrl} size={96} />
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{a.fullName}</h1>
+          <h1 id="listing-name" className="text-3xl font-bold tracking-tight">{a.fullName}</h1>
           <p className="mt-1 text-lg text-muted-foreground">
             Attorney{a.title ? `, ${a.title}` : ""}
             {org ? (
@@ -526,6 +526,6 @@ function AttorneyProfile({ attorney: a }: { attorney: AttorneyData }) {
         </aside>
       </div>
       <JsonLd data={jsonLd} />
-    </div>
+    </article>
   );
 }
