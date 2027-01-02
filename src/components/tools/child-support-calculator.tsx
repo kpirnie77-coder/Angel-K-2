@@ -126,7 +126,15 @@ export function ChildSupportCalculator() {
             <label htmlFor="cs-children" className="block font-semibold">
               Children in this case
             </label>
-            <Select id="cs-children" value={children} onChange={(e) => setChildren(e.target.value)}>
+            <Select
+              id="cs-children"
+              value={children}
+              onChange={(e) => {
+                setChildren(e.target.value);
+                if (Number(e.target.value) < 2 && custody === "split") setCustody("primary");
+                setChildrenWithA("1");
+              }}
+            >
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={String(n)}>
                   {n}
@@ -372,7 +380,7 @@ function StepNumber({ n }: { n: number }) {
 function Choice({ name, value, checked, onChange, label, help, compact, disabled }: { name: string; value: string; checked: boolean; onChange: () => void; label: string; help?: string; compact?: boolean; disabled?: boolean }) {
   const id = `${name}-${value}`;
   return (
-    <div className={cn("flex items-start gap-3 rounded-lg border-2 p-3", checked ? "border-primary bg-surface" : "border-border", compact && "min-w-40", disabled && "opacity-60")}>
+    <div className={cn("flex items-start gap-3 rounded-lg border-2 p-3", checked ? "border-primary bg-surface" : "border-border", compact && "min-w-40", disabled && "border-dashed")}>
       <input id={id} type="radio" name={name} value={value} checked={checked} onChange={onChange} disabled={disabled} aria-describedby={help ? `${id}-help` : undefined} className="mt-1 size-5 shrink-0 accent-[var(--primary)]" />
       <div>
         <label htmlFor={id} className="font-semibold">

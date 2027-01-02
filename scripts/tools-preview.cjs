@@ -1,6 +1,7 @@
 // Screenshots of the free tool pages with sample answers filled in, for review before launch.
 // Usage: NODE_PATH=... node scripts/tools-preview.cjs [baseUrl] [outDir]
 const { chromium } = require("playwright");
+const AxeBuilder = require("@axe-core/playwright").default;
 const fs = require("fs");
 
 const base = process.argv[2] ?? "http://localhost:3000";
@@ -12,8 +13,14 @@ const sizes = [
   { name: "phone", width: 390, height: 844 },
 ];
 
+let violations = 0;
 async function shot(page, file) {
   await page.waitForTimeout(400);
+  // Audit the filled-in state too (results, error lists, the printed form), not just the empty page.
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  violations += r.violations.length;
+  console.log(`${r.violations.length ? "FAIL" : "ok  "} axe ${file}${r.violations.length ? "" : ` (${r.passes.length} rules passed)`}`);
+  for (const x of r.violations) console.log(`   - ${x.id} (${x.impact}): ${x.help} — ${x.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
   await page.screenshot({ path: `${out}/${file}.png`, fullPage: true });
   console.log("saved", file);
 }
@@ -40,7 +47,7 @@ async function shot(page, file) {
       await page.selectOption("#cs-children", "2");
       await page.getByLabel("Parent A's gross income").fill("3,000");
       await page.getByLabel("Parent B's gross income").fill("2000");
-      await page.getByText("Child care and health insurance").click();
+      await page.locator("summary", { hasText: "Child care and health insurance" }).click();
       await page.locator("#cs-B-childCare").fill("400");
       await page.getByRole("button", { name: "Calculate support" }).click();
       await shot(page, `child-support-${tag}`);
@@ -79,7 +86,17 @@ async function shot(page, file) {
       await ctx.close();
     }
   }
+  // Error state: submit with no incomes.
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto(`${base}/tools/idaho-child-support-calculator`, { waitUntil: "load" });
+  await page.getByRole("button", { name: "Calculate support" }).click();
+  await shot(page, "child-support-errors");
+  await page.goto(`${base}/tools/idaho-power-of-attorney-form`, { waitUntil: "load" });
+  await page.getByRole("button", { name: "Create my form" }).click();
+  await shot(page, "poa-errors");
   await browser.close();
+  if (violations) process.exit(1);
 })().catch((e) => {
   console.error(e);
   process.exit(1);
