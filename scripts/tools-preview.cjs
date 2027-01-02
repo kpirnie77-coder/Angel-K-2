@@ -47,7 +47,7 @@ async function shot(page, file) {
       await page.selectOption("#cs-children", "2");
       await page.getByLabel("Parent A's gross income").fill("3,000");
       await page.getByLabel("Parent B's gross income").fill("2000");
-      await page.locator("summary", { hasText: "Child care and health insurance" }).click();
+      await page.locator("form summary", { hasText: "Child care and health insurance" }).click();
       await page.locator("#cs-B-childCare").fill("400");
       await page.getByRole("button", { name: "Calculate support" }).click();
       await shot(page, `child-support-${tag}`);
