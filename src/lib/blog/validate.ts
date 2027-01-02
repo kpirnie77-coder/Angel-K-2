@@ -138,8 +138,8 @@ export function validateDraft(d: DraftInput, ctx: CheckContext): Check[] {
     if (l.href.startsWith("/")) {
       const path = l.href.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
       if (!ctx.internalPaths.has(path)) err("link-internal", `"${l.text}" links to ${l.href}, which isn't a directory page we can link to.`);
-      // A lawyer's or firm's own listing (linked from their name) doesn't count toward the 2–3 hub links.
-      else if (!path.startsWith("/listing/")) internal.add(path);
+      // A lawyer's or firm's own listing (linked from their name) and the free tools don't count toward the 2–3 hub links.
+      else if (!path.startsWith("/listing/") && !path.startsWith("/tools")) internal.add(path);
     } else if (/^https?:\/\//i.test(l.href)) {
       // A YouTube video is embedded, not cited, so it needn't be in the sources list.
       if (youtubeId(l.href)) continue;
