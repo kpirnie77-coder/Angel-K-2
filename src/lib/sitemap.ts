@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { TOOLS } from "@/data/tools";
 import { INDEX_THRESHOLD } from "@/lib/flags";
 import { slugify } from "@/lib/normalize";
 import { siteUrl } from "@/lib/utils";
@@ -55,6 +56,8 @@ const STATIC_PAGE_DATES: Record<string, string> = {
   "/advertising-disclosure": "2026-12-10",
   "/dmca": "2026-12-18",
   "/affiliate-disclaimer": "2026-12-18",
+  "/tools": "2027-01-02",
+  ...Object.fromEntries(TOOLS.map((t) => [t.path, t.updated])),
 };
 
 /** Newest change to published listings of the given types (all when omitted). */

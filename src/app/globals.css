@@ -128,3 +128,24 @@ body {
 .article-body a:hover { text-decoration-thickness: 2px; }
 .article-body table { width: 100%; border-collapse: collapse; }
 .article-body th, .article-body td { border: 1px solid var(--color-border); padding: 0.5rem; text-align: left; }
+
+/* Free tool cards (components/tools/tools-grid.tsx): same whole-card focus pattern as Featured articles. */
+@supports selector(:has(*)) {
+  .tool-cards a.card-link:focus-visible { outline: none; }
+  .tool-cards article:has(a.card-link:focus-visible) { outline: 3px solid var(--ring); outline-offset: 2px; }
+}
+@media (forced-colors: active) {
+  .tool-cards article { border: 1px solid CanvasText; }
+}
+
+/* Tool pages print only the result or the filled-in form, in black on white even in dark mode. */
+@media print {
+  body:has(.tool-page) > *:not(main) { display: none !important; }
+  body:has(.tool-page) ins.adsbygoogle, body:has(.tool-page) .google-auto-placed { display: none !important; }
+  html:has(.tool-page), html.dark:has(.tool-page) {
+    --background: #fff; --foreground: #000; --surface: #fff; --muted-foreground: #333; --border: #999; --primary: #000; --primary-foreground: #fff;
+  }
+  body:has(.tool-page) { background: #fff; color: #000; }
+  .poa-form { font-size: 11pt; }
+  .poa-form p, .poa-form li { break-inside: avoid; }
+}

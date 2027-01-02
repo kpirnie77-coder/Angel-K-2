@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { TOOLS } from "@/data/tools";
 import { INDEX_THRESHOLD } from "@/lib/flags";
 import { livePostWhere } from "@/lib/blog/live";
 import { sourcesOf } from "@/lib/blog/posts";
@@ -64,6 +65,7 @@ ${ABOUT.slice(1).join("\n\n")}
 - [Law firms](${siteUrl("/law-firms")}): statewide firm index
 - [Legal services](${siteUrl("/legal-services")}): non-attorney services such as mediators, process servers and court reporters
 - [Idaho Legal News & Guides](${siteUrl("/blog")}): articles on Idaho law, legislation and court decisions
+- [Free Idaho legal tools](${siteUrl("/tools")}): calculators and forms that run in the browser
 - [About](${siteUrl("/about")}) · [Contact](${siteUrl("/contact")}) · [Accessibility](${siteUrl("/accessibility")})
 
 ## URL patterns
@@ -72,6 +74,9 @@ ${ABOUT.slice(1).join("\n\n")}
 - ${siteUrl("/{practice-area}/{city|county-county}")}: practice area by location, e.g. ${siteUrl("/personal-injury/boise")}
 - ${siteUrl("/listing/{slug}")}: one attorney, firm or service, with contact details, practice areas and sources
 - ${siteUrl("/blog/{slug}")}: one article
+
+## Free tools
+${TOOLS.map((t) => `- [${t.name}](${siteUrl(t.path)}): ${t.teaser} Checked ${t.lastChecked}.`).join("\n")}
 
 ## Machine-readable files
 - [llms-full.txt](${siteUrl("/llms-full.txt")}): full text of this site's guides and articles in Markdown

@@ -7,6 +7,7 @@ const NAV = [
   { href: "/legal-services", label: "Legal services" },
   { href: "/#practice-areas", label: "Practice areas" },
   { href: "/blog", label: "News & Guides" },
+  { href: "/tools", label: "Free tools" },
   { href: "/advertise", label: "Advertise" },
 ];
 

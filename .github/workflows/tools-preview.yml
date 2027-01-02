@@ -1,0 +1,70 @@
+name: Tools preview (review branch only)
+
+# Builds the site against a throwaway Postgres, runs the accessibility audit on the tool pages and
+# saves screenshots as an artifact. Runs only on the review branch; not merged to production.
+on:
+  push:
+    branches: ["claude/legal-tools"]
+  workflow_dispatch:
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: idaholegal
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/idaholegal
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      AUTH_SECRET: ci-only-placeholder-not-a-real-secret-0000
+      AUTH_TRUST_HOST: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma migrate deploy && npm run db:seed
+      - run: npm run build
+      - name: Start the site
+        run: |
+          (npx next start -p 3000 > /tmp/next.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fs http://localhost:3000/tools >/dev/null && break; sleep 2; done
+          curl -fsS -o /dev/null -w "tools %{http_code}\n" http://localhost:3000/tools
+      - name: Install Playwright and axe-core
+        run: |
+          mkdir -p /tmp/a11y && cd /tmp/a11y && npm init -y >/dev/null
+          npm install --no-save playwright@1.63.0 @axe-core/playwright
+          npx playwright install --with-deps chromium
+      - name: Accessibility audit (tool pages and home)
+        env:
+          NODE_PATH: /tmp/a11y/node_modules
+          A11Y_PAGES: /,/tools,/tools/idaho-child-support-calculator,/tools/idaho-power-of-attorney-form,/tools/idaho-expungement-eligibility-checker,/sitemap
+        run: node scripts/a11y-audit.cjs http://localhost:3000
+      - name: Screenshots
+        if: always()
+        env:
+          NODE_PATH: /tmp/a11y/node_modules
+        run: node scripts/tools-preview.cjs http://localhost:3000 tools-preview
+      - name: Server log
+        if: always()
+        run: tail -50 /tmp/next.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tools-preview
+          path: tools-preview
+          retention-days: 7

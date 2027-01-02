@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SearchForm } from "@/components/search-form";
 import { FeaturedBlock } from "@/components/featured-block";
 import { FeaturedArticles } from "@/components/blog/featured-articles";
+import { ToolsSection } from "@/components/tools/tools-grid";
 import { ButtonLink } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { topCities } from "@/lib/directory";
@@ -45,6 +46,8 @@ export default async function HomePage() {
       </section>
 
       <div className="mx-auto max-w-6xl space-y-14 px-4 py-12">
+        <ToolsSection />
+
         <FeaturedArticles />
 
         <FeaturedBlock scope={{ scopeType: "STATE", scopeId: "idaho" }} />

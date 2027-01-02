@@ -2,6 +2,7 @@ import Link from "next/link";
 import { StaticPage } from "@/components/static-page";
 import { prisma } from "@/lib/db";
 import { pageMetadata } from "@/lib/seo";
+import { TOOLS } from "@/data/tools";
 
 export const metadata = pageMetadata({ title: "Site Map", description: "Every region, county, city and practice area in the IdahoLegal.org directory, plus our policies and provider pages, on one page.", path: "/sitemap" });
 export const revalidate = 3600;
@@ -31,6 +32,8 @@ export default async function Page() {
       ))}
       <h2>Practice areas and services</h2>
       <ul>{cats.map((c) => <li key={c.id}><Link href={`/${c.slug}`}>{c.name}</Link></li>)}</ul>
+      <h2>Free legal tools</h2>
+      <ul>{[{ path: "/tools", name: "All free legal tools" }, ...TOOLS].map((t) => <li key={t.path}><Link href={t.path}>{t.name}</Link></li>)}</ul>
       <h2>About and policies</h2>
       <ul>
         {[["/about", "About"], ["/advertise", "Featured listings"], ["/editorial-policy", "Editorial policy"], ["/advertising-disclosure", "Advertising disclosure"], ["/disclaimer", "Disclaimer"], ["/privacy", "Privacy"], ["/terms", "Terms of use"], ["/dmca", "DMCA and copyright"], ["/affiliate-disclaimer", "Affiliate disclaimer"], ["/accessibility", "Accessibility"], ["/contact", "Contact"]].map(([h, l]) => <li key={h}><Link href={h}>{l}</Link></li>)}
