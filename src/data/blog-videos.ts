@@ -7,6 +7,13 @@
 export type BlogVideo = { name: string; description: string; uploadDate: string; duration?: string };
 
 export const BLOG_VIDEOS: Record<string, BlogVideo> = {
+  "wn6yb-tfLTg": {
+    name: "How Much Is Child Support in Idaho? Free 2027 Calculator Explained (Rule 120)",
+    description:
+      "Idaho Legal's explainer on how Idaho child support is calculated under Rule 120, as amended November 16, 2026, and how IdahoLegal.org's free calculator handles shared custody, child care, health insurance and the $50 per child minimum.",
+    uploadDate: "2027-01-02T00:12:00-07:00",
+    duration: "PT7M36S",
+  },
   amfjbmjDH0I: {
     name: "New Idaho Laws 2027: Medicaid Work Rules, Cash-Pay Health Care and 5 More Changes",
     description:
