@@ -7,7 +7,7 @@ const NAV = [
   { href: "/legal-services", label: "Legal services" },
   { href: "/#practice-areas", label: "Practice areas" },
   { href: "/blog", label: "News & Guides" },
-  { href: "/tools", label: "Free tools" },
+  { href: "/tools", label: "Tools" },
   { href: "/advertise", label: "Advertise" },
 ];
 
@@ -30,13 +30,13 @@ export function SiteHeader() {
           <ul className="flex flex-wrap items-center gap-x-1 gap-y-1">
             {NAV.map((n) => (
               <li key={n.href}>
-                <Link href={n.href} className="inline-flex min-h-11 items-center rounded-md px-3 font-medium lg:px-2.5 text-foreground hover:bg-surface hover:underline">
+                <Link href={n.href} className="inline-flex min-h-11 items-center rounded-md px-3 font-medium lg:px-2 text-foreground hover:bg-surface hover:underline">
                   {n.label}
                 </Link>
               </li>
             ))}
             <li>
-              <Link href="/search" className="inline-flex min-h-11 items-center rounded-md px-3 font-medium lg:px-2.5 text-foreground hover:bg-surface hover:underline">
+              <Link href="/search" className="inline-flex min-h-11 items-center rounded-md px-3 font-medium lg:px-2 text-foreground hover:bg-surface hover:underline">
                 Search
               </Link>
             </li>
