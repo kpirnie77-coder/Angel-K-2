@@ -7,6 +7,9 @@ on:
     branches: ["claude/legal-tools"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   preview:
     runs-on: ubuntu-latest
@@ -62,6 +65,14 @@ jobs:
       - name: Server log
         if: always()
         run: tail -50 /tmp/next.log
+      - name: Publish screenshots to a review-only branch
+        if: always()
+        run: |
+          cd tools-preview
+          git init -q -b shots
+          git -c user.name="tools-preview" -c user.email="noreply@github.com" add -A
+          git -c user.name="tools-preview" -c user.email="noreply@github.com" commit -qm "Tool screenshots for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots:claude/legal-tools-shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
